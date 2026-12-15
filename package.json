@@ -1,0 +1,62 @@
+{
+  "name": "mediateka",
+  "version": "1.1.0",
+  "description": "Biblioteca local de películas, series y libros",
+  "author": "Mediateka",
+  "private": true,
+  "type": "module",
+  "main": "desktop.js",
+  "scripts": {
+    "start": "electron .",
+    "server": "node server.js",
+    "html": "node build.js",
+    "test": "node --test",
+    "dist": "electron-builder --publish never",
+    "dist:mac": "npm run dist -- --mac",
+    "dist:win": "npm run dist -- --win --x64",
+    "dist:linux": "npm run dist -- --linux --x64",
+    "smoke": "electron scripts/smoke.mjs"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "devDependencies": {
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "app.mediateka.desktop",
+    "productName": "Mediateka",
+    "files": [
+      "desktop.js",
+      "service.js",
+      "tmdb.js",
+      "library.js",
+      "describe.js",
+      "epub.js",
+      "public/**/*",
+      "build/icon.png",
+      "subtitles.js"
+    ],
+    "artifactName": "Mediateka-${version}-${os}-${arch}.${ext}",
+    "mac": {
+      "category": "public.app-category.entertainment",
+      "target": [
+        "dmg"
+      ],
+      "identity": "-",
+      "hardenedRuntime": false
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ]
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "AudioVideo"
+    }
+  }
+}

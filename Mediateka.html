@@ -1,0 +1,1206 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Mediateka</title><style>*{box-sizing:border-box}
+:root{--blue:#1029ee;--ink:#101010;--margin:5vw}
+body{margin:0;color:var(--ink);background:white;font:16px/1.35 "Helvetica Neue",Helvetica,Arial,sans-serif}
+header,nav,.tools,strong,footer,form,.row{display:flex;align-items:center;gap:16px}
+header{margin:0 var(--margin);justify-content:space-between;padding:27px 0;border-bottom:2px solid}
+strong{font-size:clamp(23px,2.25vw,40px);letter-spacing:-.065em;gap:10px;line-height:1}
+i{width:1.32em;height:1.16em;background:currentColor;clip-path:polygon(0 100%,0 0,50% 46%,100% 0,100% 100%,73% 100%,73% 57%,50% 79%,27% 57%,27% 100%)}
+button,input,select{font:inherit;color:inherit;background:white;border:1px solid;border-radius:0;padding:12px 16px}
+button{cursor:pointer;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:10px}
+button:hover,button:focus-visible{color:var(--blue)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+nav{gap:clamp(16px,2.4vw,48px)}
+nav button,#manage,.close{border:none;padding:6px 0}
+nav button{font-size:18px;letter-spacing:-.035em}
+nav .active{color:var(--blue);box-shadow:inset 0 -2px}
+.tools{position:relative;gap:24px}
+.tools>svg{position:absolute;left:0;pointer-events:none}
+.tools input{width:clamp(155px,13vw,230px);border:0;border-bottom:1px solid;padding:9px 0 9px 28px}
+input::placeholder{color:#555}
+svg{width:21px;height:21px;flex-shrink:0}
+#manage svg{width:30px;height:30px}
+main{margin:0 var(--margin) 70px}
+#hero:not(:empty){display:grid;grid-template-columns:42% 58%;margin-top:clamp(24px,3vw,54px)}
+.intro{align-self:center;padding:12px 5% 12px 0}
+.art{background:var(--blue) url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA4MDAgNTYwIj4KPGRlZnM+CiA8cGF0dGVybiBpZD0ibGluZXMiIHdpZHRoPSIxNiIgaGVpZ2h0PSIxNiIgcGF0dGVyblVuaXRzPSJ1c2VyU3BhY2VPblVzZSIgcGF0dGVyblRyYW5zZm9ybT0icm90YXRlKDMyKSI+PHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGg3djE2SDB6Ii8+PC9wYXR0ZXJuPgogPGcgaWQ9ImRpc2MiIGZpbGw9Im5vbmUiIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iNiI+CiA8Y2lyY2xlIHI9IjkwIi8+PGNpcmNsZSByPSIxMDUiLz48Y2lyY2xlIHI9IjEyMCIvPjxjaXJjbGUgcj0iMTM1Ii8+PGNpcmNsZSByPSIxNTAiLz48Y2lyY2xlIHI9IjE2NSIvPjxjaXJjbGUgcj0iMTgwIi8+PGNpcmNsZSByPSIxOTUiLz48Y2lyY2xlIHI9IjIxMCIvPjxjaXJjbGUgcj0iMjI1Ii8+PGNpcmNsZSByPSIyNDAiLz48Y2lyY2xlIHI9IjI1NSIvPjxjaXJjbGUgcj0iMjcwIi8+PGNpcmNsZSByPSIyODUiLz48Y2lyY2xlIHI9IjMwMCIvPjxjaXJjbGUgcj0iMzE1Ii8+PGNpcmNsZSByPSIzMzAiLz48Y2lyY2xlIHI9IjM0NSIvPjxjaXJjbGUgcj0iMzYwIi8+PGNpcmNsZSByPSIzNzUiLz48Y2lyY2xlIHI9IjM5MCIvPjxjaXJjbGUgcj0iNDA1Ii8+PGNpcmNsZSByPSI0MjAiLz48Y2lyY2xlIHI9IjQzNSIvPjxjaXJjbGUgcj0iNDUwIi8+PGNpcmNsZSByPSI0NjUiLz48Y2lyY2xlIHI9IjQ4MCIvPjxjaXJjbGUgcj0iNDk1Ii8+PGNpcmNsZSByPSI1MTAiLz4KIDwvZz4KIDxjbGlwUGF0aCBpZD0iZXllIj48cGF0aCBkPSJNMCAyODBRNDAwLTE5MCA4MDAgMjgwUTQwMCA3NTAgMCAyODAiLz48L2NsaXBQYXRoPgo8L2RlZnM+CjxwYXRoIGZpbGw9IiMxMDI5ZWUiIGQ9Ik0wIDBoODAwdjU2MEgweiIvPgo8cGF0aCBmaWxsPSJ1cmwoI2xpbmVzKSIgZD0iTTAgMGg4MDB2NTYwSDB6Ii8+CjxnIGNsaXAtcGF0aD0idXJsKCNleWUpIj4KPHBhdGggZmlsbD0iIzEwMjllZSIgZD0iTTAgMGg4MDB2NTYwSDB6Ii8+Cjx1c2UgaHJlZj0iI2Rpc2MiIHg9IjQwMCIgeT0iMjgwIi8+CjxjaXJjbGUgY3g9IjQwMCIgY3k9IjI4MCIgcj0iMTQ2IiBmaWxsPSIjMTAxMDEwIi8+CjxwYXRoIGZpbGw9IiNmZmYiIGQ9Ik0zNjMgMjA4djE0NGwxMTctNzJ6Ii8+CjwvZz4KPC9zdmc+Cg==) center/cover;min-height:36vw}
+h1,h2,h3{letter-spacing:-.065em;line-height:.98}
+h1{font-size:clamp(65px,8.4vw,190px);line-height:.88;margin:0 0 2vw;letter-spacing:-.082em}
+h1 span{color:var(--blue)}
+p{font-size:clamp(18px,1.45vw,29px);letter-spacing:-.025em;max-width:22em;margin:0 0 1.8em}
+.primary{color:white;background:var(--blue);border:none;font-size:18px;padding:16px 24px}
+.primary:hover,.primary:focus-visible{color:white;background:var(--ink)}
+h2{font-size:clamp(36px,4vw,84px);margin:clamp(42px,4.6vw,90px) 0 24px;border-top:2px solid var(--ink);padding-top:17px}
+#hero:empty+div>h2:first-child{margin-top:0;border:0;padding-top:36px}
+.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:3vw}
+.summary button{border:0;border-top:1px solid;border-bottom:1px solid;justify-content:start;padding:19px 0;font-size:clamp(24px,2.25vw,45px);letter-spacing:-.05em;gap:16px}
+.summary svg{width:1em;height:1em}
+.summary svg:last-child{margin-left:auto;color:var(--blue)}
+.summary small{font-size:15px;vertical-align:super;margin-left:10px;letter-spacing:0;color:var(--blue)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,205px),1fr));gap:36px 1.8vw}
+.card{padding:0;border:0;display:block;text-align:left;overflow:hidden;align-self:start;font-size:21px;letter-spacing:-.035em}
+.card span,.card small{display:block;overflow-wrap:anywhere}
+.card small{margin-top:4px;font-size:15px;letter-spacing:0;font-weight:400;color:#444}
+.poster{position:relative;aspect-ratio:2/3;background:var(--blue) url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA4MDAgNTYwIj4KPGRlZnM+CiA8cGF0dGVybiBpZD0ibGluZXMiIHdpZHRoPSIxNiIgaGVpZ2h0PSIxNiIgcGF0dGVyblVuaXRzPSJ1c2VyU3BhY2VPblVzZSIgcGF0dGVyblRyYW5zZm9ybT0icm90YXRlKDMyKSI+PHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGg3djE2SDB6Ii8+PC9wYXR0ZXJuPgogPGcgaWQ9ImRpc2MiIGZpbGw9Im5vbmUiIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iNiI+CiA8Y2lyY2xlIHI9IjkwIi8+PGNpcmNsZSByPSIxMDUiLz48Y2lyY2xlIHI9IjEyMCIvPjxjaXJjbGUgcj0iMTM1Ii8+PGNpcmNsZSByPSIxNTAiLz48Y2lyY2xlIHI9IjE2NSIvPjxjaXJjbGUgcj0iMTgwIi8+PGNpcmNsZSByPSIxOTUiLz48Y2lyY2xlIHI9IjIxMCIvPjxjaXJjbGUgcj0iMjI1Ii8+PGNpcmNsZSByPSIyNDAiLz48Y2lyY2xlIHI9IjI1NSIvPjxjaXJjbGUgcj0iMjcwIi8+PGNpcmNsZSByPSIyODUiLz48Y2lyY2xlIHI9IjMwMCIvPjxjaXJjbGUgcj0iMzE1Ii8+PGNpcmNsZSByPSIzMzAiLz48Y2lyY2xlIHI9IjM0NSIvPjxjaXJjbGUgcj0iMzYwIi8+PGNpcmNsZSByPSIzNzUiLz48Y2lyY2xlIHI9IjM5MCIvPjxjaXJjbGUgcj0iNDA1Ii8+PGNpcmNsZSByPSI0MjAiLz48Y2lyY2xlIHI9IjQzNSIvPjxjaXJjbGUgcj0iNDUwIi8+PGNpcmNsZSByPSI0NjUiLz48Y2lyY2xlIHI9IjQ4MCIvPjxjaXJjbGUgcj0iNDk1Ii8+PGNpcmNsZSByPSI1MTAiLz4KIDwvZz4KIDxjbGlwUGF0aCBpZD0iZXllIj48cGF0aCBkPSJNMCAyODBRNDAwLTE5MCA4MDAgMjgwUTQwMCA3NTAgMCAyODAiLz48L2NsaXBQYXRoPgo8L2RlZnM+CjxwYXRoIGZpbGw9IiMxMDI5ZWUiIGQ9Ik0wIDBoODAwdjU2MEgweiIvPgo8cGF0aCBmaWxsPSJ1cmwoI2xpbmVzKSIgZD0iTTAgMGg4MDB2NTYwSDB6Ii8+CjxnIGNsaXAtcGF0aD0idXJsKCNleWUpIj4KPHBhdGggZmlsbD0iIzEwMjllZSIgZD0iTTAgMGg4MDB2NTYwSDB6Ii8+Cjx1c2UgaHJlZj0iI2Rpc2MiIHg9IjQwMCIgeT0iMjgwIi8+CjxjaXJjbGUgY3g9IjQwMCIgY3k9IjI4MCIgcj0iMTQ2IiBmaWxsPSIjMTAxMDEwIi8+CjxwYXRoIGZpbGw9IiNmZmYiIGQ9Ik0zNjMgMjA4djE0NGwxMTctNzJ6Ii8+CjwvZz4KPC9zdmc+Cg==) center/cover;margin-bottom:12px;display:grid;place-items:center;overflow:hidden}
+.poster>svg,.poster img[hidden]{display:none}
+.card:nth-child(3n+2) .poster{background-size:auto 155%}
+.card:nth-child(3n) .poster{background-position:30% center}
+.poster img{position:absolute;width:100%;height:100%;object-fit:cover}
+.poster.book{background:var(--blue);color:white}
+.poster.book>svg{display:block;width:35%;height:auto}
+.poster.book img{object-fit:contain;background:#f2f2f2}
+.card:hover .poster{outline:5px solid var(--blue);outline-offset:-5px}
+.poster em{position:absolute;bottom:0;left:0;height:6px;background:var(--blue);box-shadow:0 0 0 2px white}
+dialog{width:min(620px,94vw);background:white;color:var(--ink);border:0;padding:32px}
+dialog::backdrop{background:#000b}
+dialog h2{margin:0 40px 24px 0;overflow-wrap:anywhere;border:0;font-size:clamp(30px,3vw,56px);padding:0}
+dialog h3{font-size:25px}
+.close{position:absolute;right:20px;top:15px;font-size:36px;line-height:1}
+form input{flex:1;min-width:0}
+section{max-height:28vh;overflow:auto;margin:15px 0}
+section button{display:flex;width:100%;justify-content:start;border:0;border-top:1px solid #bbb;overflow-wrap:anywhere;text-align:left;padding-left:0}
+footer,.row{justify-content:space-between}
+.row{margin-bottom:6px;overflow-wrap:anywhere}
+.row button{width:auto;color:var(--blue)}
+#status{display:block;margin-top:10px}
+@media(max-width:980px){
+header{flex-wrap:wrap;padding:20px 0 8px}
+nav{order:3;width:100%;justify-content:space-between}
+nav button{font-size:16px}
+.intro p{font-size:17px}
+.grid{grid-template-columns:repeat(auto-fill,minmax(155px,1fr))}
+}
+@media(max-width:700px){
+#hero:not(:empty){grid-template-columns:1fr;gap:22px}
+.intro{padding:0}
+h1{font-size:14vw;margin-bottom:18px}
+h1 br{display:none}
+h1 span:before{content:' '}
+h1 span{white-space:nowrap}
+p{margin-bottom:20px}
+.art{min-height:52vw}
+.summary{grid-template-columns:1fr;gap:0}
+.summary button+button{border-top:0}
+.tools{gap:10px}
+.tools input{width:108px;font-size:14px}
+strong{font-size:21px;gap:6px}
+nav{gap:6px;flex-wrap:wrap}
+nav button{font-size:clamp(13px,4vw,16px)}
+header{gap:12px}
+footer{flex-wrap:wrap}
+dialog{padding:22px}
+.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 14px}
+.card{font-size:18px}
+}
+.subtitles{display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;margin:12px 0 18px}
+.subtitles label{display:flex;align-items:center;flex-wrap:wrap;gap:10px;min-width:0;font-weight:600}
+.subtitles select,.subtitles button{padding:8px 12px;max-width:100%}
+.subtitles select{width:min(360px,100%);font-weight:400}
+.subtitles small:not(:empty){width:100%;color:#444}
+#settings{border:0;padding:6px 0}
+#settings svg{width:26px;height:26px}
+#preferences h3{margin:0}
+#preferences p,#info .metadata p{font-size:17px;max-width:none;margin:12px 0 20px}
+#connect{display:grid;gap:10px}
+#connect label,#connection,#info .facts{font-weight:600}
+#connection,#feedback,#info .facts{color:var(--blue)}
+#connect footer{margin-top:10px;flex-wrap:wrap}
+#disconnect[hidden]{display:none}
+#preferences button:disabled{opacity:.55;cursor:wait}
+#feedback:not(:empty),#sync:not(:empty){display:block;margin-top:12px}
+.credits{border-top:1px solid #ccc;padding-top:16px;margin-top:24px;display:flex;align-items:center;gap:20px}
+.metadata{overflow-wrap:anywhere}
+@media(max-width:1100px){header{flex-wrap:wrap}nav{order:3;width:100%;justify-content:space-between}}
+#matcher{width:min(720px,94vw)}
+#match-for{font-size:17px;margin:0 0 18px;max-width:none;overflow-wrap:anywhere}
+#match-form{display:grid;grid-template-columns:1fr 94px auto;align-items:end;gap:12px}
+#match-form label{font-weight:600;min-width:0}
+#match-form input{display:block;width:100%;margin-top:5px;font-weight:400}
+#match-form button{font-size:16px;padding:13px 20px}
+#match-status{margin:18px 0 10px;color:var(--blue)}
+#suggestions{max-height:46vh;overflow:auto}
+#suggestions button{display:grid;grid-template-columns:68px 1fr;gap:16px;text-align:left;width:100%;border:0;border-top:1px solid #ccc;padding:12px 4px;overflow-wrap:anywhere}
+#suggestions button:hover,#suggestions button:focus-visible{background:#f2f5ff;outline-offset:-3px}
+#suggestions img,.match-art{width:68px;height:102px;object-fit:cover}
+.match-art{display:grid;place-items:center;background:var(--blue);color:white}
+#suggestions small{display:block;font-weight:400;margin:4px 0;color:#444}
+#suggestions .summary-text{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+#matcher button:disabled{opacity:.55;cursor:wait}
+@media(max-width:520px){#match-form{grid-template-columns:1fr 86px}#match-form button{grid-column:1/-1}}
+
+/* Página de detalle */
+#detail header{padding-block:22px}
+#back{border:none;padding:8px 0}
+#info{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(320px,1fr);align-items:start;gap:4vw;padding-top:clamp(24px,3vw,60px)}
+#info.reading{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.media,.description{min-width:0}
+#info video{display:block;width:100%;aspect-ratio:16/9;max-height:72vh;background:black}
+#info .book{width:min(100%,48vh);margin:0 auto}
+.kind{font-size:14px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:var(--blue)}
+#title{font-size:clamp(38px,4.2vw,86px);line-height:1;letter-spacing:-.06em;margin:12px 0 16px;outline:none}
+.description{overflow-wrap:anywhere}
+.edition{max-width:none;margin-bottom:20px}
+.actions{display:flex;flex-wrap:wrap;gap:10px}
+#identify{color:var(--blue)}
+#info section{max-height:none;overflow:visible;margin-top:32px}
+#info h2{font-size:28px;margin:0 0 16px}
+#info [aria-current]{color:var(--blue)}
+#info .subtitles select{max-width:100%}
+@media(min-width:961px){.media{position:sticky;top:24px}}
+@media(max-width:960px){
+  #info,#info.reading{grid-template-columns:minmax(0,1fr);gap:22px}
+  #info .book{width:min(100%,40vh)}
+  #title{font-size:clamp(34px,6vw,54px)}
+}
+@media(max-width:520px){
+  #detail header{padding-block:14px}
+  #back{font-size:14px;gap:5px}
+  #info .subtitles label{width:100%}
+}
+</style>
+<body><div id="library"><header><strong><i aria-hidden="true"></i>Mediateka</strong><nav><button>Inicio</button><button>Películas</button><button>Series</button><button>Libros</button><button>Mi lista</button></nav><div class="tools"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 7 7"/></svg><input type="search" placeholder="Buscar títulos" aria-label="Buscar títulos"><button id="manage" title="Gestionar carpetas" aria-label="Gestionar carpetas"></button><button id="settings" title="Configuración" aria-label="Configuración"></button></div></header>
+<main><div id="hero"></div><div id="content"></div></main></div>
+<dialog id="folders"><button class="close" aria-label="Cerrar">×</button><h2>Carpetas de la biblioteca</h2><section id="roots"></section><h3>Añadir carpeta</h3><form><input id="path" aria-label="Ruta de la carpeta" required><button>Ir</button></form><section id="dirs"></section><footer><select aria-label="Contenido"><option value="auto">Detectar tipo</option><option value="movies">Películas</option><option value="series">Series</option><option value="books">Libros</option></select><button class="primary" id="add">Añadir carpeta</button></footer><small id="status"></small></dialog>
+<div id="detail" hidden>
+  <header><strong><i aria-hidden="true"></i>Mediateka</strong>
+    <button id="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12H3m8-8-8 8 8 8"/></svg>Volver a la biblioteca</button>
+  </header>
+  <main id="info" aria-labelledby="title"></main>
+</div>
+<dialog id="matcher" aria-labelledby="match-heading">
+  <button class="close" aria-label="Cerrar">×</button>
+  <h2 id="match-heading">Buscar en TMDB</h2>
+  <p id="match-for"></p>
+  <form id="match-form">
+    <label>Título<input id="match-title" maxlength="250" required autocomplete="off"></label>
+    <label>Año<input id="match-year" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="Todos"></label>
+    <button class="primary">Buscar</button>
+  </form>
+  <div id="match-status" role="status"></div>
+  <div id="suggestions"></div>
+</dialog>
+<dialog id="preferences" aria-labelledby="settings-title">
+  <button class="close" aria-label="Cerrar">×</button>
+  <h2 id="settings-title">Configuración</h2>
+  <div class="row"><h3>Metadatos de TMDB</h3><span id="connection"></span></div>
+  <p>Busca fichas en español para tus películas y series actuales y las que añadas. Solo se envían a TMDB el título, el tipo y el año disponible.</p>
+  <form id="connect">
+    <label for="credential">Token de lectura o clave API (v3)</label>
+    <input id="credential" type="password" maxlength="4096" required autocomplete="off" placeholder="Pega tu credencial de TMDB">
+    <small>Disponible en www.themoviedb.org/settings/api como API Read Access Token o API Key. <span id="storage"></span></small>
+    <footer><button class="primary">Validar y guardar</button><button type="button" id="disconnect">Desconectar</button></footer>
+  </form>
+  <div role="status" id="feedback"></div>
+  <small id="sync"></small>
+  <div class="credits"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB2aWV3Qm94PSIwIDAgMjczLjQyIDM1LjUyIj48ZGVmcz48c3R5bGU+LmNscy0xe2ZpbGw6dXJsKCNsaW5lYXItZ3JhZGllbnQpO308L3N0eWxlPjxsaW5lYXJHcmFkaWVudCBpZD0ibGluZWFyLWdyYWRpZW50IiB5MT0iMTcuNzYiIHgyPSIyNzMuNDIiIHkyPSIxNy43NiIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzkwY2VhMSIvPjxzdG9wIG9mZnNldD0iMC41NiIgc3RvcC1jb2xvcj0iIzNjYmVjOSIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzAwYjNlNSIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjx0aXRsZT5Bc3NldCAzPC90aXRsZT48ZyBpZD0iTGF5ZXJfMiIgZGF0YS1uYW1lPSJMYXllciAyIj48ZyBpZD0iTGF5ZXJfMS0yIiBkYXRhLW5hbWU9IkxheWVyIDEiPjxwYXRoIGNsYXNzPSJjbHMtMSIgZD0iTTE5MS44NSwzNS4zN2g2My45QTE3LjY3LDE3LjY3LDAsMCwwLDI3My40MiwxNy43aDBBMTcuNjcsMTcuNjcsMCwwLDAsMjU1Ljc1LDBoLTYzLjlBMTcuNjcsMTcuNjcsMCwwLDAsMTc0LjE4LDE3LjdoMEExNy42NywxNy42NywwLDAsMCwxOTEuODUsMzUuMzdaTTEwLjEsMzUuNDJoNy44VjYuOTJIMjhWMEgwdjYuOUgxMC4xWm0yOC4xLDBINDZWOC4yNWguMUw1NS4wNSwzNS40aDZMNzAuMyw4LjI1aC4xVjM1LjRoNy44VjBINjYuNDVsLTguMiwyMy4xaC0uMUw1MCwwSDM4LjJaTTg5LjE0LjEyaDExLjdhMzMuNTYsMzMuNTYsMCwwLDEsOC4wOCwxLDE4LjUyLDE4LjUyLDAsMCwxLDYuNjcsMy4wOCwxNS4wOSwxNS4wOSwwLDAsMSw0LjUzLDUuNTIsMTguNSwxOC41LDAsMCwxLDEuNjcsOC4yNSwxNi45MSwxNi45MSwwLDAsMS0xLjYyLDcuNTgsMTYuMywxNi4zLDAsMCwxLTQuMzgsNS41LDE5LjI0LDE5LjI0LDAsMCwxLTYuMzUsMy4zNywyNC41MywyNC41MywwLDAsMS03LjU1LDEuMTVIODkuMTRabTcuOCwyOC4yaDRhMjEuNjYsMjEuNjYsMCwwLDAsNS0uNTVBMTAuNTgsMTAuNTgsMCwwLDAsMTEwLDI2YTguNzMsOC43MywwLDAsMCwyLjY4LTMuMzUsMTEuOSwxMS45LDAsMCwwLDEtNS4wOCw5Ljg3LDkuODcsMCwwLDAtMS00LjUyLDkuMTcsOS4xNywwLDAsMC0yLjYzLTMuMThBMTEuNjEsMTEuNjEsMCwwLDAsMTA2LjIyLDhhMTcuMDYsMTcuMDYsMCwwLDAtNC42OC0uNjNoLTQuNlpNMTMzLjA5LjEyaDEzLjJhMzIuODcsMzIuODcsMCwwLDEsNC42My4zMywxMi42NiwxMi42NiwwLDAsMSw0LjE3LDEuMyw3Ljk0LDcuOTQsMCwwLDEsMywyLjcyLDguMzQsOC4zNCwwLDAsMSwxLjE1LDQuNjUsNy40OCw3LjQ4LDAsMCwxLTEuNjcsNSw5LjEzLDkuMTMsMCwwLDEtNC40MywyLjgyVjE3YTEwLjI4LDEwLjI4LDAsMCwxLDMuMTgsMSw4LjUxLDguNTEsMCwwLDEsMi40NSwxLjg1LDcuNzksNy43OSwwLDAsMSwxLjU3LDIuNjIsOS4xNiw5LjE2LDAsMCwxLC41NSwzLjIsOC41Miw4LjUyLDAsMCwxLTEuMiw0LjY4LDkuMzIsOS4zMiwwLDAsMS0zLjEsM0ExMy4zOCwxMy4zOCwwLDAsMSwxNTIuMzIsMzVhMjIuNSwyMi41LDAsMCwxLTQuNzMuNWgtMTQuNVptNy44LDE0LjE1aDUuNjVhNy42NSw3LjY1LDAsMCwwLDEuNzgtLjIsNC43OCw0Ljc4LDAsMCwwLDEuNTctLjY1LDMuNDMsMy40MywwLDAsMCwxLjEzLTEuMiwzLjYzLDMuNjMsMCwwLDAsLjQyLTEuOEEzLjMsMy4zLDAsMCwwLDE1MSw4LjZhMy40MiwzLjQyLDAsMCwwLTEuMjMtMS4xM0E2LjA3LDYuMDcsMCwwLDAsMTQ4LDYuOWE5LjksOS45LDAsMCwwLTEuODUtLjE4aC01LjNabTAsMTQuNjVoN2E4LjI3LDguMjcsMCwwLDAsMS44My0uMiw0LjY3LDQuNjcsMCwwLDAsMS42Ny0uNywzLjkzLDMuOTMsMCwwLDAsMS4yMy0xLjMsMy44LDMuOCwwLDAsMCwuNDctMS45NSwzLjE2LDMuMTYsMCwwLDAtLjYyLTIsNCw0LDAsMCwwLTEuNTgtMS4xOCw4LjIzLDguMjMsMCwwLDAtMi0uNTUsMTUuMTIsMTUuMTIsMCwwLDAtMi4wNS0uMTVoLTUuOVoiLz48L2c+PC9nPjwvc3ZnPg==" alt="TMDB" width="96"><small lang="en">This product uses the TMDB API but is not endorsed or certified by TMDB.</small></div>
+</dialog>
+<script type="module">const bookFile=/\.(epub|pdf|mobi|azw3?|fb2|cbz|cbr)$/i
+const imageFile=/\.(png|jpe?g|webp)$/i
+const videoFile=/\.(mp4|m4v|mov|webm|mkv|avi|ogv|mpeg|mpg|ts|wmv)$/i
+
+function accepts(name,type,hasBooks){
+  if(type==='books')return bookFile.test(name)||(!hasBooks&&imageFile.test(name))
+  return videoFile.test(name)||(type==='auto'&&bookFile.test(name))
+}
+
+function findCover(name,images){
+  const stem=name.toLowerCase().replace(/\.[^.]+$/,'')
+  const candidates=[stem,stem+'-poster','poster','folder']
+  if(bookFile.test(name)) candidates.splice(2,0,'cover','portada')
+  for(const base of candidates){
+    for(const ext of ['.jpg','.jpeg','.png','.webp']){
+      const image=images.get(base+ext)
+      if(image)return image
+    }
+  }
+}
+
+function describe(file, type) {
+  const parts=file.split(/[\\/]/)
+  const name = parts.pop().replace(/\.[^.]+$/,'').replace(/[._]+/g,' ')
+  if(type==='books'||bookFile.test(file)){
+    const title=imageFile.test(file)&&/^(cover|poster|portada|folder)$/i.test(name)
+      ? parts.pop()||name : name
+    return {title:title.trim(),book:true,coverOnly:imageFile.test(file),series:false}
+  }
+  const ep = /\b(?:s(\d{1,2})\s*e(\d{1,3})|(\d{1,2})x(\d{1,3}))\b/i.exec(name)
+  const clean = s => s.split(/\b(?:2160p|1080p|720p|480p|bluray|web[- ]?dl|x26[45])\b/i)[0].replace(/[ (\[\-]+$/,'').trim()
+  const base = clean(ep ? name.slice(0,ep.index) : name)
+  const year = base.match(/[(\[]?((?:19|20)\d{2})[)\]]?$/)
+  const series = type==='series' || (type==='auto' && !!ep)
+  let folder = parts.pop() || ''
+  if (/^(season|temporada|s)\s*\d+$/i.test(folder)) folder=parts.pop() || ''
+  const title = (series && !ep ? folder : clean(base.slice(0,year?.index)) || (series && folder) || base) || name
+  return {title,year:year?.[1]||'',series,episode:series && ep ? 'T'+Number(ep[1]||ep[3])+' · E'+Number(ep[2]||ep[4])+' '+clean(name.slice(ep.index+ep[0].length)).replace(/^[- ]+/,'') : name,season:Number(ep?.[1]||ep?.[3]||0),number:Number(ep?.[2]||ep?.[4]||0)}
+}
+
+
+export {bookFile,imageFile}
+
+// Assign each sidecar to the longest matching video name in this folder.
+function groupSubtitles(names){
+  const stem=name=>name.normalize('NFC').toLowerCase().replace(/\.[^.]+$/,'')
+  const videos=names.filter(name=>videoFile.test(name)).sort((a,b)=>b.length-a.length)
+  const groups=new Map()
+  for(const name of names){
+    if(!/\.srt$/i.test(name)||name.startsWith('.'))continue
+    const base=stem(name)
+    const match=videos.find(candidate=>{
+      const key=stem(candidate)
+      return base===key||(base.startsWith(key)&&/^[. _\-[(]/.test(base.slice(key.length)))
+    })
+    const video=match||(videos.length===1?videos[0]:null)
+    if(!video)continue
+    if(!groups.has(video))groups.set(video,[])
+    groups.get(video).push(name)
+  }
+  for(const list of groups.values())list.sort((a,b)=>a.localeCompare(b,'es',{numeric:true}))
+  return groups
+}
+// Read just the ZIP directory, package metadata and cover. Never unpack to disk.
+const utf8=new TextDecoder()
+async function inflateBrowser(blob,limit){
+  const reader=blob.stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader()
+  const chunks=[]
+  let size=0
+  try{
+    while(true){
+      const {done,value}=await reader.read()
+      if(done)break
+      size+=value.length
+      if(size>limit)throw Error('Entrada demasiado grande')
+      chunks.push(value)
+    }
+    return new Uint8Array(await new Blob(chunks).arrayBuffer())
+  }finally{await reader.cancel()}
+}
+
+async function archive(file,inflate){
+  const view=async blob=>new DataView(await blob.arrayBuffer())
+  const tail=await view(file.slice(-65557))
+  let end=tail.byteLength-22
+  while(end>=0 && tail.getUint32(end,true)!==0x06054b50)end--
+  if(end<0)throw Error('ZIP incompleto')
+  const start=tail.getUint32(end+16,true),size=tail.getUint32(end+12,true)
+  if(size>8*1024*1024||start+size>file.size)throw Error('Directorio ZIP inválido')
+  const index=await view(file.slice(start,start+size))
+  const entries=new Map()
+  for(let p=0;p<size;){
+    if(index.getUint32(p,true)!==0x02014b50)throw Error('Entrada inválida')
+    const length=index.getUint16(p+28,true)
+    const name=utf8.decode(new Uint8Array(index.buffer,p+46,length))
+    entries.set(name,p)
+    p+=46+length+index.getUint16(p+30,true)+index.getUint16(p+32,true)
+  }
+  async function read(name,limit){
+    const p=entries.get(name)
+    if(p===undefined||index.getUint16(p+8,true)&1)return
+    const method=index.getUint16(p+10,true),length=index.getUint32(p+20,true)
+    if(length>limit||index.getUint32(p+24,true)>limit)return
+    const offset=index.getUint32(p+42,true)
+    const header=await view(file.slice(offset,offset+30))
+    if(header.getUint32(0,true)!==0x04034b50)return
+    const data=offset+30+header.getUint16(26,true)+header.getUint16(28,true)
+    const blob=file.slice(data,data+length)
+    if(method===0)return new Uint8Array(await blob.arrayBuffer())
+    if(method===8)return inflate(blob,limit)
+  }
+  return {names:[...entries.keys()],read,xml:async name=>utf8.decode(await read(name,2*1024*1024))}
+}
+
+// Only attribute values are needed. Do not render markup or follow external URLs.
+function elements(xml,tag){
+  const result=[]
+  for(const [,name,attrs] of xml.replace(/<!--[\s\S]*?-->/g,'').matchAll(/<(?:[\w.-]+:)?([\w-]+)\s+([^<>]*)>/g)){
+    if(name!==tag)continue
+    const item=Object.create(null)
+    for(const [,key,,value] of attrs.matchAll(/([\w:-]+)\s*=\s*(["'])(.*?)\2/gs)){
+      item[key]=value.replaceAll('&amp;','&')
+    }
+    result.push(item)
+  }
+  return result
+}
+function resolveEntry(base,href){
+  if(!href)return
+  const url=new URL(href,new URL(base,'https://epub.invalid/'))
+  if(url.origin==='https://epub.invalid')return decodeURIComponent(url.pathname.slice(1))
+}
+function imageType(bytes){
+  if(bytes[0]===255&&bytes[1]===216&&bytes[2]===255)return 'image/jpeg'
+  if(bytes[0]===137&&utf8.decode(bytes.subarray(1,4))==='PNG')return 'image/png'
+  if(utf8.decode(bytes.subarray(0,4))==='GIF8')return 'image/gif'
+  if(utf8.decode(bytes.subarray(0,4))==='RIFF'&&utf8.decode(bytes.subarray(8,12))==='WEBP')return 'image/webp'
+}
+
+export async function epubCover(file,inflate=inflateBrowser){
+  try{
+    const zip=await archive(file,inflate)
+    const container=await zip.xml('META-INF/container.xml')
+    const opf=elements(container,'rootfile')[0]?.['full-path']||zip.names.find(n=>/\.opf$/i.test(n))
+    const xml=await zip.xml(opf)
+    const items=elements(xml,'item')
+    const id=elements(xml,'meta').find(m=>m.name==='cover')?.content
+    const image=items.find(i=>i.properties?.split(/\s+/).includes('cover-image'))
+      ||items.find(i=>id&&i.id===id)
+    const guide=elements(xml,'reference').find(r=>r.type==='cover')
+    const first=elements(xml,'itemref')[0]?.idref
+    const page=items.find(i=>first&&i.id===first)
+    const candidates=[image?.href,guide?.href,items.find(i=>i.id==='cover')?.href,page?.href]
+    const named=zip.names.find(n=>/(^|\/)(cover|portada|frontcover)([-_ ]?image)?\.(jpe?g|png|gif|webp)$/i.test(n))
+    const paths=new Set(candidates.filter(Boolean).map(href=>resolveEntry(opf,href)))
+    if(named)paths.add(named)
+    for(let path of paths){
+      if(/\.(x?html?|svg)$/i.test(path)){
+        const html=await zip.xml(path)
+        const svg=elements(html,'image')[0]
+        path=resolveEntry(path,elements(html,'img')[0]?.src||svg?.['xlink:href']||svg?.href)
+      }
+      const bytes=await zip.read(path,20*1024*1024)
+      const type=bytes&&imageType(bytes)
+      if(type)return {bytes,type}
+    }
+  }catch{
+    // Missing, protected or invalid content leaves the external cover available.
+  }
+}
+// Use a detached video so preview seeks never affect playback or saved progress.
+export function captureFrame(url){
+  return new Promise(resolve=>{
+    const video=document.createElement('video')
+    const timer=setTimeout(()=>finish(null),12000)
+    let finished=false
+    function finish(blob){
+      if(finished)return
+      finished=true
+      clearTimeout(timer)
+      video.onerror=video.onloadedmetadata=video.onseeked=null
+      video.removeAttribute('src')
+      video.load()
+      resolve(blob)
+    }
+    video.muted=true
+    video.playsInline=true
+    video.preload='auto'
+    video.onerror=()=>finish(null)
+    video.onloadedmetadata=()=>{
+      if(!Number.isFinite(video.duration)||video.duration<=0||!video.videoWidth)return finish(null)
+      const canvas=document.createElement('canvas')
+      const scale=Math.min(1,800/Math.max(video.videoWidth,video.videoHeight))
+      canvas.width=Math.max(1,Math.round(video.videoWidth*scale))
+      canvas.height=Math.max(1,Math.round(video.videoHeight*scale))
+      const context=canvas.getContext('2d')
+      if(!context)return finish(null)
+      const times=[0.1,0.25,0.5].map(part=>video.duration*part)
+      video.onseeked=()=>{
+        try{
+          context.drawImage(video,0,0,canvas.width,canvas.height)
+          // Sample the central row to skip black opening credits.
+          const row=context.getImageData(0,Math.floor(canvas.height/2),canvas.width,1).data
+          if(times.length&&!row.some((value,n)=>n%4!==3&&value>35)){
+            video.currentTime=times.shift()
+            return
+          }
+          canvas.toBlob(finish,'image/jpeg',0.85)
+        }catch{finish(null)}
+      }
+      video.currentTime=times.shift()
+    }
+    video.src=url
+  })
+}
+function decodeSubtitles(bytes){
+  const prefix=new Uint8Array(bytes,0,Math.min(2,bytes.byteLength))
+  if(prefix[0]===255&&prefix[1]===254)return new TextDecoder('utf-16le').decode(bytes)
+  if(prefix[0]===254&&prefix[1]===255)return new TextDecoder('utf-16be').decode(bytes)
+  try{return new TextDecoder('utf-8',{fatal:true}).decode(bytes)}
+  catch{return new TextDecoder('windows-1252').decode(bytes)}
+}
+
+export function parseSrt(bytes){
+  const seconds=stamp=>{
+    const [h,m,s]=stamp.replace(',','.').split(':').map(Number)
+    return h*3600+m*60+s
+  }
+  const cues=[]
+  for(const block of decodeSubtitles(bytes).replace(/\r\n?/g,'\n').trim().split(/\n[ \t]*\n+/)){
+    const lines=block.split('\n')
+    if(/^\s*\d+\s*$/.test(lines[0]))lines.shift()
+    const match=/^\s*(\d+:[0-5]\d:[0-5]\d[,.]\d{1,3})\s*-->\s*(\d+:[0-5]\d:[0-5]\d[,.]\d{1,3})/.exec(lines.shift())
+    if(!match)continue
+    const start=seconds(match[1]),end=seconds(match[2])
+    const text=lines.join('\n').replace(/<\/?font\b[^>]*>/gi,'').trim()
+    if(text&&Number.isFinite(end)&&start<end)cues.push({start,end,text})
+  }
+  return cues
+}
+
+export function setupSubtitles(video,item,offline){
+  const controls=document.createElement('div')
+  controls.className='subtitles'
+  controls.innerHTML='<label>Subtítulos <select><option>Desactivados</option></select></label><button type="button">Añadir .srt</button><input type="file" accept=".srt" hidden><small role="status"></small>'
+  video.after(controls)
+  const select=controls.querySelector('select'),picker=controls.querySelector('input'),status=controls.querySelector('small')
+  const entries=[null]
+  const add=entry=>{
+    entries.push(entry)
+    select.add(new Option(entry.label))
+  }
+  const addFile=file=>add({label:file.name,read:async()=>{
+    if(file.size>8*1024*1024)throw Error()
+    return file.arrayBuffer()
+  }})
+  function nativeTracks(){
+    for(const track of video.textTracks){
+      if(!['subtitles','captions'].includes(track.kind)||entries.some(e=>e?.track===track))continue
+      add({label:track.label||track.language||'Integrados',track})
+    }
+  }
+  video.textTracks.onaddtrack=nativeTracks
+  video.textTracks.onchange=()=>{
+    nativeTracks()
+    const active=entries.findIndex(e=>e?.track?.mode==='showing')
+    if(active>0)select.selectedIndex=active
+    else if(entries[select.selectedIndex]?.track)select.selectedIndex=0
+  }
+  nativeTracks()
+  let revision=0
+  select.onchange=async()=>{
+    const choice=entries[select.selectedIndex],current=++revision
+    status.textContent=''
+    for(const entry of entries)if(entry?.track)entry.track.mode='disabled'
+    if(!choice)return
+    if(!choice.track){
+      status.textContent='Cargando subtítulos…'
+      try{
+        const cues=parseSrt(await choice.read())
+        if(current!==revision||!video.isConnected)return
+        if(!cues.length)throw Error()
+        choice.track=video.addTextTrack('subtitles',choice.label)
+        for(const cue of cues)choice.track.addCue(new VTTCue(cue.start,cue.end,cue.text))
+      }catch{
+        if(current!==revision)return
+        status.textContent='No se pudo leer esta pista. Prueba con otro archivo .srt.'
+        select.selectedIndex=0
+        return
+      }
+    }
+    status.textContent=''
+    choice.track.mode='showing'
+  }
+  controls.querySelector('button').onclick=()=>picker.click()
+  picker.onchange=()=>{
+    const file=picker.files[0]
+    if(!file)return
+    addFile(file)
+    picker.value=''
+    select.selectedIndex=entries.length-1
+    select.onchange()
+  }
+  if(offline){
+    for(const file of item.subtitles||[])addFile(file)
+    return
+  }
+  const url='/subtitles?id='+item.id
+  fetch(url).then(response=>response.json()).then(({tracks,unavailable})=>{
+    if(!video.isConnected)return
+    tracks.forEach(({label,id})=>add({label,read:async()=>{
+      const response=await fetch(url+'&track='+encodeURIComponent(id))
+      if(!response.ok)throw Error()
+      return response.arrayBuffer()
+    }}))
+    if(unavailable&&!tracks.length&&!revision)status.textContent='Para detectar más pistas integradas se necesitan FFmpeg y FFprobe.'
+  }).catch(()=>{if(!revision)status.textContent='No se pudieron buscar subtítulos. Puedes añadir un .srt.'})
+}
+export async function tmdbRequest(credential,route,params={}){
+  const url=new URL('https://api.themoviedb.org/3/'+route)
+  url.search=new URLSearchParams({language:'es-ES',...params})
+  const headers={Accept:'application/json'}
+  if(/^[a-f0-9]{32}$/i.test(credential))url.searchParams.set('api_key',credential)
+  else headers.Authorization='Bearer '+credential.replace(/^Bearer\s+/i,'')
+  const response=await fetch(url,{headers,signal:AbortSignal.timeout(10000),redirect:'error'})
+  if(!response.ok)throw Object.assign(Error('TMDB'),{status:response.status})
+  return response.json()
+}
+
+const normalized=s=>s?.normalize('NFD').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'')
+export async function suggestTMDB(credential,{series,title,year}){
+  const type=series?'tv':'movie'
+  const params={query:title,include_adult:'false'}
+  if(year)params[series?'first_air_date_year':'primary_release_year']=year
+  const {results}=await tmdbRequest(credential,'search/'+type,params)
+  return results.filter(r=>!r.adult&&Number.isSafeInteger(r.id)&&r.id>0).map(r=>({
+    id:r.id,title:series?r.name:r.title,original:series?r.original_name:r.original_title,
+    year:(series?r.first_air_date:r.release_date)?.slice(0,4),
+    country:r.origin_country?.join(', '),overview:r.overview,poster:r.poster_path
+  }))
+}
+
+export async function lookupTMDB(credential,item){
+  const results=await suggestTMDB(credential,item)
+  const match=results.find(r=>(!item.year||r.year===item.year)&&
+    [r.title,r.original].some(s=>normalized(s)===normalized(item.title)))
+  if(!match)return null
+  return tmdbDetails(credential,item.series,match)
+}
+
+export async function selectTMDB(credential,series,id){
+  const info=await tmdbDetails(credential,series,{id})
+  if(!info?.title)throw Object.assign(Error('Ficha no disponible'),{status:404})
+  return info
+}
+
+async function tmdbDetails(credential,series,match){
+  const type=series?'tv':'movie'
+  const date=r=>series?r.first_air_date:r.release_date
+  const name=r=>series?r.name:r.title
+  const original=r=>series?r.original_name:r.original_title
+  const info=await tmdbRequest(credential,type+'/'+match.id)
+  if(info.adult)return null
+  return {
+    id:match.id,title:name(info)||match.title,original:original(info),
+    year:date(info)?.slice(0,4),overview:info.overview||match.overview,
+    genres:info.genres?.map(g=>g.name),rating:info.vote_count?info.vote_average.toFixed(1):null,
+    runtime:series?null:info.runtime,seasons:series?info.number_of_seasons:null,
+    poster:info.poster_path||match.poster
+  }
+}
+
+
+
+
+const desktop=location.protocol==='mediateka:'
+const offline=location.protocol==='file:'
+const $=s=>document.querySelector(s)
+const icons={settings:'M2 6h4m4 0h12M2 12h12m4 0h4M2 18h4m4 0h12M6 4h4v4H6zM14 10h4v4h-4zM6 16h4v4H6z',book:'M5 19V5a3 3 0 0 1 3-3h11v16H8a2 2 0 0 0 0 4h11M9 2v16',folder:'M2 5h8l2 3h10v12H2z M12 11v6m-3-3h6',movie:'M2 4h20v16H2z M2 9h20M8 4 5 9m9-5-3 5m9-5-3 5',tv:'M2 5h20v14H2zM8 22h8',arrow:'M4 20 20 4M4 4h16v16',play:'M6 4l13 8-13 8z'}
+const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="'+icons[k]+'"/></svg>'
+const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+const nav=[...document.querySelectorAll('nav button')],search=$('input[type=search]'), folders=$('#folders'),detail=$('#detail'),content=$('#content')
+let page=0,groups=[],data,progress=JSON.parse(localStorage.progress||'{}'),saved=new Set(JSON.parse(localStorage.saved||'[]'))
+const categories=['movie','tv','book']
+const category=i=>i.book?'book':i.series?'tv':'movie'
+const preferences=$('#preferences'),credential=$('#credential'),feedback=$('#feedback'),sync=$('#sync')
+let sessionKey='',configured=false,generation=0
+const metadata=new Map()
+const titleKey=i=>JSON.stringify([i.series,i.title,i.year])
+const metadataKey=i=>i.series?titleKey(i):'movie:'+i.id
+const displayTitle=i=>i.tmdb?.title||i.title
+// The standalone HTML has no filesystem service. Keep the token in memory only.
+let dbPromise
+async function browserRecord(key,value){
+  dbPromise??=new Promise((resolve,reject)=>{
+    const open=indexedDB.open('mediateka-tmdb',1)
+    open.onupgradeneeded=()=>open.result.createObjectStore('metadata')
+    open.onsuccess=()=>resolve(open.result)
+    open.onerror=()=>reject(open.error)
+  })
+  const db=await dbPromise
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction('metadata',value?'readwrite':'readonly')
+    const store=tx.objectStore('metadata')
+    const request=value?store.put(value,key):store.get(key)
+    tx.oncomplete=()=>resolve(value||request.result)
+    tx.onabort=()=>reject(tx.error)
+  })
+}
+const browserJobs=new Map()
+async function browserLookup(item,tmdbId){
+  const key=metadataKey(item)
+  let info=tmdbId?null:await browserRecord(key).catch(()=>null)
+  if(!tmdbId&&!info&&!item.series)info=await browserRecord(titleKey(item)).catch(()=>null)
+  if(!info&&sessionKey){
+    info=tmdbId?await selectTMDB(sessionKey,item.series,tmdbId):await lookupTMDB(sessionKey,item)
+    if(info){
+      if(/^\/[a-zA-Z0-9_-]+\.(jpg|png|webp)$/.test(info.poster)){
+        try{
+          const response=await fetch('https://image.tmdb.org/t/p/w500'+info.poster,{signal:AbortSignal.timeout(10000)})
+          if(response.ok)info.image=await response.blob()
+        }catch{}
+      }
+      if(tmdbId)await browserJobs.get(key)?.catch(()=>{})
+      try{await browserRecord(key,info)}
+      catch{if(tmdbId)throw Object.assign(Error(),{status:500});feedback.textContent='El navegador no ha podido guardar las fichas para la próxima sesión.'}
+    }
+  }
+  return info
+}
+async function requestTMDB(action,item,options={}){
+  if(offline){
+    if(action==='suggest')return suggestTMDB(sessionKey,{series:item.series,title:options.query,year:options.year})
+    if(action==='match')return browserLookup(item,options.tmdbId)
+    if(action==='lookup'){
+      const k=metadataKey(item)
+      if(!browserJobs.has(k))browserJobs.set(k,browserLookup(item).finally(()=>browserJobs.delete(k)))
+      return browserJobs.get(k)
+    }
+    if(action==='save'){
+      const key=credential.value.trim()
+      await tmdbRequest(key,'configuration')
+      sessionKey=key
+      localStorage.tmdbEnabled='1'
+    }
+    if(action==='remove'){sessionKey='';delete localStorage.tmdbEnabled}
+    return {configured:!!sessionKey}
+  }
+  const response=await fetch('/tmdb',{method:'POST',headers:{'X-Mediateka':'1'},
+    body:JSON.stringify({...options,action,id:item?.id,credential:action==='save'?credential.value.trim():undefined})})
+  if(!response.ok)throw Object.assign(Error(),{status:response.status})
+  return response.json()
+}
+function message(error){
+  if([401,403].includes(error.status))return 'TMDB ha rechazado la credencial. Comprueba el token o la clave.'
+  if(error.status===404)return 'Esa ficha ya no está disponible. Elige otra coincidencia.'
+  if(error.status===429)return 'Límite de consultas de TMDB alcanzado. Vuelve a intentarlo más tarde.'
+  if(error.status===500)return 'No se pudo acceder al almacenamiento local. Comprueba los permisos y el espacio disponible.'
+  return 'No se pudo conectar con TMDB. Comprueba tu conexión e inténtalo de nuevo.'
+}
+async function configure(action){
+  const buttons=preferences.querySelectorAll('form button')
+  buttons.forEach(b=>b.disabled=true)
+  feedback.textContent=action==='save'?'Validando credencial…':''
+  try{
+    const result=await requestTMDB(action)
+    configured=result.configured
+    $('#connection').textContent=configured?'Configurado':'Sin configurar'
+    $('#disconnect').hidden=!configured
+    credential.value=''
+    if(action!=='status'){
+      feedback.textContent=configured?'Credencial validada.':'Credencial eliminada.'
+      metadata.clear()
+      enrich()
+    }
+  }catch(error){feedback.textContent=message(error)}
+  finally{buttons.forEach(b=>b.disabled=false)}
+}
+$('#settings').innerHTML=icon('settings')
+$('#settings').onclick=()=>preferences.showModal()
+preferences.onclose=()=>{credential.value=''}
+$('#storage').textContent=offline?'La credencial dura una sesión. Las fichas se conservan en este navegador.':'La credencial se guarda sin cifrar en ~/.mediateka. Las fichas y carátulas descargadas se conservan en el equipo sin caducar.'
+$('#connect').onsubmit=e=>{e.preventDefault();if(credential.value.trim())configure('save')}
+$('#disconnect').onclick=()=>configure('remove')
+
+const matcher=$('#matcher'),matchForm=$('#match-form'),suggestions=$('#suggestions'),matchStatus=$('#match-status')
+let searchVersion=0,applying=false
+matcher.oncancel=e=>{if(applying)e.preventDefault()}
+matcher.onclose=()=>{searchVersion++;suggestions.replaceChildren()}
+
+async function applyMatch(item,result){
+  if(applying)return
+  applying=true
+  const controls=matcher.querySelectorAll('button,input')
+  controls.forEach(el=>el.disabled=true)
+  matchStatus.textContent='Guardando la ficha…'
+  try{
+    const info=await requestTMDB('match',item,{tmdbId:result.id})
+    const k=metadataKey(item)
+    metadata.set(k,info)
+    for(const i of data.items){
+      if(i.book||metadataKey(i)!==k)continue
+      if(i.posterURL)URL.revokeObjectURL(i.posterURL)
+      i.posterURL=null
+      i.posterFailed=false
+      i.tmdb=info
+      showMetadata(i)
+    }
+    sync.textContent='Ficha guardada · '+info.title
+    matcher.close()
+    render()
+  }catch(error){matchStatus.textContent=message(error)}
+  finally{applying=false;controls.forEach(el=>el.disabled=false)}
+}
+
+async function findMatches(){
+  const item=matcher.mediaItem
+  const version=++searchVersion
+  const query=$('#match-title').value.trim(),year=$('#match-year').value
+  suggestions.replaceChildren()
+  suggestions.scrollTop=0
+  if(!query){matchStatus.textContent='Escribe un título para buscar.';return}
+  matchStatus.textContent='Buscando en TMDB…'
+  try{
+    const results=await requestTMDB('suggest',item,{query,year})
+    if(version!==searchVersion||!matcher.open)return
+    matchStatus.textContent=results.length?'Selecciona una ficha para guardarla.':'Sin resultados. Prueba con otro título o deja el año en blanco.'
+    for(const result of results){
+      const button=document.createElement('button')
+      const facts=[result.year,result.country,result.original!==result.title&&result.original,'TMDB #'+result.id].filter(Boolean)
+      button.innerHTML='<span class="match-art">'+icon(category(item))+'</span><span>'+
+        (result.id===item.tmdb?.id?'✓ Actual · ':'')+esc(result.title||result.original)+
+        '<small>'+esc(facts.join(' · '))+'</small><small class="summary-text">'+esc(result.overview||'')+'</small></span>'
+      if(/^\/[a-zA-Z0-9_-]+\.(jpg|png|webp)$/.test(result.poster)){
+        const img=new Image()
+        img.alt=''
+        img.loading='lazy'
+        img.src='https://image.tmdb.org/t/p/w185'+result.poster
+        img.onerror=()=>{button.firstChild.innerHTML=icon(category(item))}
+        button.firstChild.replaceChildren(img)
+      }
+      button.onclick=()=>applyMatch(item,result)
+      suggestions.append(button)
+    }
+  }catch(error){if(version===searchVersion)matchStatus.textContent=message(error)}
+}
+matchForm.onsubmit=e=>{e.preventDefault();findMatches()}
+function identify(item){
+  if(!configured){preferences.showModal();return}
+  matcher.mediaItem=item
+  $('#match-for').textContent=item.series?'Se aplicará a todos los episodios de «'+item.title+'».':'Película · '+item.title
+  $('#match-title').value=item.title
+  $('#match-year').value=''
+  matcher.showModal()
+  $('#match-title').select()
+  findMatches()
+}
+
+function showMetadata(i){
+  const box=$('#info .metadata')
+  if(!box||box.mediaItem!==i)return
+  $('#title').textContent=displayTitle(i)
+  document.title=displayTitle(i)+' · Mediateka'
+  if(!i.book)$('#identify').textContent=!configured?'Configurar TMDB':i.tmdb?'Cambiar ficha de TMDB':'Buscar en TMDB'
+  if(!i.series&&!i.book&&!$('video')?.error)box.previousElementSibling.textContent=label([i])
+  box.replaceChildren()
+  const m=i.tmdb
+  if(!m)return
+  const facts=document.createElement('div')
+  facts.className='facts'
+  facts.textContent=[i.series&&m.year,m.genres?.join(', '),m.runtime&&m.runtime+' min',
+    m.seasons&&m.seasons+(m.seasons===1?' temporada':' temporadas'),m.rating&&'★ '+m.rating+'/10','TMDB'].filter(Boolean).join(' · ')
+  box.append(facts)
+  if(m.original&&m.original!==m.title){
+    const original=document.createElement('small')
+    original.textContent='Título original · '+m.original
+    box.append(original)
+  }
+  const overview=document.createElement('p')
+  overview.textContent=m.overview||''
+  box.append(overview)
+}
+async function enrich(){
+  const current=++generation
+  const pending=new Map()
+  sync.textContent=''
+  const useStored=configured||(offline&&localStorage.tmdbEnabled==='1')
+  for(const i of data?.items||[]){
+    if(i.book)continue
+    const k=metadataKey(i)
+    i.tmdb=useStored?metadata.get(k):null
+    showMetadata(i)
+    if(!useStored||metadata.has(k))continue
+    if(!pending.has(k))pending.set(k,[])
+    pending.get(k).push(i)
+  }
+  render()
+  let done=0,misses=0
+  for(const items of pending.values()){
+    sync.textContent=(configured?'Consultando TMDB · ':'Leyendo fichas guardadas · ')+done+' de '+pending.size
+    try{
+      const k=metadataKey(items[0])
+      if(metadata.has(k))continue
+      const info=await requestTMDB('lookup',items[0])
+      if(current!==generation)return
+      if(metadata.has(k))continue
+      metadata.set(k,info)
+      if(!info)misses++
+      for(const i of items){
+        i.tmdb=info
+        showMetadata(i)
+        if(info)for(const button of cards.get(i)||[])button.refresh()
+      }
+      done++
+    }catch(error){
+      if(current!==generation)return
+      sync.textContent=message(error)+(offline?' Vuelve a añadir la carpeta para reintentar.':' Usa «Volver a explorar» para reintentar.')
+      if(search.value)render()
+      return
+    }
+  }
+  if(done){
+    sync.textContent=(done-misses)+' fichas encontradas · '+misses+' sin coincidencia'
+    if(search.value)render()
+  }
+}
+
+function remotePoster(item){
+  if(item.hasCover||item.posterFailed)return
+  if(offline&&item.tmdb?.image instanceof Blob)return item.posterURL??=URL.createObjectURL(item.tmdb.image)
+  const path=item.tmdb?.poster
+  if(/^\/[a-zA-Z0-9_-]+\.(jpg|png|webp)$/.test(path))return offline?'https://image.tmdb.org/t/p/w500'+path:'/poster?id='+item.id+'&amp;tmdb='+Number(item.tmdb.id)
+}
+function coverURL(item){
+  if(remotePoster(item))return remotePoster(item)
+  if(item.epub)return null
+  if(item.cover||offline)return item.cover
+  return item.book&&!item.hasCover?null:'/cover?id='+item.id
+}
+function releaseItem(item){
+  item.disposed=true
+  if(item.posterURL)URL.revokeObjectURL(item.posterURL)
+  if(item.url)URL.revokeObjectURL(item.url)
+  if(item.cover)URL.revokeObjectURL(item.cover)
+}
+// Decode one video at a time, even when a whole shelf enters the viewport.
+let frameQueue=Promise.resolve()
+async function loadFrame(button,item){
+  if(!button.isConnected||remotePoster(item))return
+  const blob=await (item.frame??=captureFrame(offline?item.url:'/play?id='+item.id))
+  if(!blob||item.disposed)return
+  item.cover??=URL.createObjectURL(blob)
+  if(!button.isConnected||remotePoster(item))return
+  const img=new Image()
+  img.alt=''
+  img.src=item.cover
+  button.querySelector('.poster').prepend(img)
+}
+
+const visibleCards=new IntersectionObserver(entries=>{
+  for(const entry of entries){
+    if(!entry.isIntersecting)continue
+    const button=entry.target,item=button.mediaItem
+    visibleCards.unobserve(button)
+    if(item.book)loadBookCover(button,item)
+    else frameQueue=frameQueue.then(()=>loadFrame(button,item)).catch(()=>{})
+  }
+},{rootMargin:'400px'})
+
+// Share each extraction between the shelf and the detail page.
+async function loadBookCover(container,item){
+  if(!container.isConnected)return
+  if(item.epub)item.extraction??=epubCover(item.epub).then(image=>{
+    if(image&&!item.disposed){
+      if(item.cover)URL.revokeObjectURL(item.cover)
+      item.cover=URL.createObjectURL(new Blob([image.bytes],{type:image.type}))
+    }
+    item.epub=null
+  })
+  const poster=container.querySelector('.poster')
+  await item.extraction
+  if(item.cover&&poster.isConnected){
+    const img=new Image()
+    img.onerror=()=>img.remove()
+    img.src=item.cover
+    poster.append(img)
+  }
+}
+function poster(i){
+  const src=coverURL(i)
+  const progressBar=i.book?'':'<em style="width:'+(progress[i.id]?.percent||0)+'%"></em>'
+  return '<div class="poster'+(i.book?' book':'')+'">'+icon(category(i))+(src?'<img loading="lazy" alt="" src="'+src+'">':'')+progressBar+'</div>'
+}
+const key=g=>g[0].series?g[0].title+'|'+g[0].year:g[0].id
+const recent=g=>g.filter(i=>progress[i.id]).sort((a,b)=>progress[b.id].date-progress[a.id].date)[0]
+const label=g=>g[0].coverOnly?'Libro':g[0].series?g.length+' episodio'+(g.length===1?'':'s'):[g[0].tmdb?.year||g[0].year,g[0].format].filter(Boolean).join(' · ')
+function go(n){page=n;search.value='';render()}
+nav.forEach((el,n)=>el.onclick=()=>go(n))
+search.oninput=render
+const cards=new Map()
+function shelf(title,list,resume=false){
+  if(!list.length)return
+  const grid=document.createElement('div')
+  grid.className='grid'
+  content.insertAdjacentHTML('beforeend','<h2>'+esc(title)+'</h2>')
+  content.append(grid)
+  for(const g of list){
+    const i=recent(g)||g[0],button=document.createElement('button')
+    button.className='card'
+    if(!cards.has(i))cards.set(i,[])
+    cards.get(i).push(button)
+    button.refresh=()=>{
+      visibleCards.unobserve(button)
+      button.innerHTML=poster(i)+'<span>'+esc(displayTitle(i))+'</span><small>'+esc(resume&&i.series?i.episode:label(g))+'</small>'
+      button.mediaItem=i
+      const img=button.querySelector('img')
+      if(img)img.onerror=()=>{
+        if(!img.isConnected)return
+        if(remotePoster(i)){
+          i.posterFailed=true
+          const local=coverURL(i)
+          if(local){img.src=local;return}
+        }
+        img.remove()
+        if(!i.book&&!i.hasCover&&!i.cover)visibleCards.observe(button)
+      }
+      if(i.epub||(!i.book&&!img))visibleCards.observe(button)
+    }
+    button.refresh()
+    button.groupKey=key(g)
+    button.resume=resume
+    button.onclick=()=>{
+      history.replaceState({page,query:search.value,y:scrollY,group:key(g),resume,top:button.getBoundingClientRect().top},'')
+      openTitle(g,i)
+    }
+    grid.append(button)
+  }
+}
+function render(){
+  if(!data)return
+  nav.forEach((el,n)=>el.classList.toggle('active',n===page))
+  cards.clear()
+  visibleCards.disconnect()
+  content.replaceChildren()
+  const hero=$('#hero'),query=search.value.trim().toLowerCase()
+  hero.replaceChildren()
+  if(!groups.length&&!page&&!query){
+    hero.innerHTML='<div class="intro"><h1>Tu cine<br><span>en casa</span></h1><p>Elige una carpeta para reunir tus películas, series y libros en Mediateka.</p><button class="primary">'+icon('folder')+' Añadir carpeta</button></div><div class="art" aria-hidden="true"></div>'
+    hero.querySelector('button').onclick=manage
+    content.innerHTML='<h2>Biblioteca</h2><div class="summary">'+categories.map((kind,n)=>'<button>'+icon(kind)+'<span>'+nav[n+1].textContent+'<small>00</small></span>'+icon('arrow')+'</button>').join('')+'</div>'
+    content.querySelectorAll('button').forEach((el,n)=>el.onclick=()=>go(n+1))
+  }else if(query||page){
+    const list=groups.filter(g=>query?[g[0].title,g[0].tmdb?.title,g[0].tmdb?.original].some(t=>t?.toLowerCase().includes(query)):page===4?saved.has(key(g)):category(g[0])===categories[page-1])
+    shelf(query?'Resultados':nav[page].textContent,list)
+    if(!list.length)content.innerHTML='<h2>'+ (query?'Sin resultados':page===4?'Guarda títulos desde su ficha para verlos aquí.':'Todavía no hay '+nav[page].textContent.toLowerCase())+'</h2>'
+    if(!list.length&&!query&&page!==4){
+      if(page===3)content.insertAdjacentHTML('beforeend','<p>Añade una carpeta con libros o imágenes de portadas. Mediateka busca la portada dentro de cada EPUB.</p>')
+      const add=document.createElement('button')
+      add.className='primary'
+      add.innerHTML=icon('folder')+' Añadir carpeta'
+      add.onclick=manage
+      content.append(add)
+    }
+  }else{
+    shelf('Seguir viendo',groups.filter(recent).sort((a,b)=>progress[recent(b).id].date-progress[recent(a).id].date),true)
+    categories.forEach((kind,n)=>shelf(nav[n+1].textContent,groups.filter(g=>category(g[0])===kind)))
+  }
+  if(data.errors.length)content.insertAdjacentHTML('afterbegin','<p>No se pudo leer '+esc(data.errors.join(', '))+'</p>')
+}
+history.scrollRestoration='manual'
+function stopPlayer(){
+  const video=$('#info video')
+  if(!video)return
+  video.pause()
+  video.ontimeupdate?.()
+  video.ontimeupdate=video.onerror=video.onloadedmetadata=null
+  video.removeAttribute('src')
+  video.load()
+}
+function openTitle(g,i,restore=false){
+  if(!restore){
+    const url=offline?'#ficha':'#ficha/'+i.id
+    // Changing episodes stays within the same visit to a series.
+    if(detail.hidden)history.pushState({item:i.id},'',url)
+    else history.replaceState({item:i.id},'',url)
+  }
+  stopPlayer()
+  $('#library').hidden=true
+  detail.hidden=false
+  const info=$('#info')
+  info.className=i.book?'reading':'watching'
+  const media=i.book?poster(i):'<video controls playsinline preload="metadata"></video>'
+  const kind=i.book?'Libro':i.series?'Serie':'Película'
+  info.innerHTML='<div class="media">'+media+'</div><div class="description">'+
+    '<div class="kind">'+kind+'</div><h1 id="title" tabindex="-1"></h1>'+
+    '<p class="edition">'+esc(i.series?i.episode:label(g))+'</p><div class="metadata"></div>'+
+    '<div class="actions"><button id="save"></button></div>'+
+    (i.series?'<section aria-label="Episodios"><h2>Episodios</h2></section>':'')+'</div>'
+  if(!i.book){
+    const identifyButton=document.createElement('button')
+    identifyButton.id='identify'
+    identifyButton.onclick=()=>identify(i)
+    info.querySelector('button').before(identifyButton)
+  }
+  info.querySelector('.metadata').mediaItem=i
+  showMetadata(i)
+  const video=info.querySelector('video'),save=$('#save')
+  if(i.book){
+    if(i.epub)loadBookCover(info,i)
+    const img=info.querySelector('img')
+    if(img)img.onerror=()=>img.remove()
+  }else{
+    video.onloadedmetadata=()=>{if(progress[i.id]) video.currentTime=progress[i.id].time}
+    video.onerror=()=>info.querySelector('p').textContent='No se pudo reproducir este archivo '+i.format+'. Comprueba la ruta y la compatibilidad del navegador con sus códecs.'
+    video.ontimeupdate=()=>{
+      if(!Number.isFinite(video.duration)||!video.currentTime)return
+      if(video.ended||video.duration-video.currentTime<1)delete progress[i.id]
+      else progress[i.id]={time:video.currentTime,percent:100*video.currentTime/video.duration,date:Date.now()}
+      localStorage.progress=JSON.stringify(progress)
+    }
+    setupSubtitles(video,i,offline)
+    video.src=offline?i.url:'/play?id='+i.id
+  }
+  const update=()=>save.textContent=saved.has(key(g))?'✓ En mi lista':'+ Mi lista'
+  save.onclick=()=>{if(saved.has(key(g)))saved.delete(key(g));else saved.add(key(g));localStorage.saved=JSON.stringify([...saved]);update()}
+  update()
+  if(i.series) for(const ep of g){
+    const btn=document.createElement('button')
+    if(ep===i)btn.setAttribute('aria-current','true')
+    btn.textContent=(ep===i?'▶ ':'')+ep.episode
+    btn.onclick=()=>{openTitle(g,ep);$('video').play().catch(()=>{})}
+    info.querySelector('section').append(btn)
+  }
+  window.scrollTo(0,0)
+  $('#title').focus({preventScroll:true})
+}
+function restorePage(){
+  const state=history.state||{}
+  const id=state.item||location.hash.match(/^#ficha\/([a-f0-9]{64})$/)?.[1]
+  if(id){
+    const group=groups.find(g=>g.some(i=>i.id===id))
+    if(group){
+      openTitle(group,group.find(i=>i.id===id),true)
+      return
+    }
+    history.replaceState({},'',location.pathname+location.search)
+  }
+  stopPlayer()
+  $('#info').replaceChildren()
+  detail.hidden=true
+  $('#library').hidden=false
+  document.title='Mediateka'
+  page=state.page??0
+  search.value=state.query||''
+  render()
+  const card=[...content.querySelectorAll('.card')].find(b=>b.groupKey===state.group&&b.resume===state.resume)
+  if(card){
+    card.focus({preventScroll:true})
+    window.scrollBy(0,card.getBoundingClientRect().top-state.top)
+  }else window.scrollTo(0,state.y||0)
+}
+window.onpopstate=()=>{
+  for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close()
+  restorePage()
+}
+$('#back').onclick=()=>{
+  if(history.state?.item)history.back()
+  else{
+    history.replaceState({},'',location.pathname+location.search)
+    restorePage()
+  }
+}
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&!event.repeat&&!detail.hidden&&!document.fullscreenElement&&!$('dialog[open]'))$('#back').click()
+})
+document.querySelectorAll('.close').forEach(b=>b.onclick=()=>b.parentElement.close())
+async function load(change){
+  if(!offline){
+  const response=await fetch('/library',change?{method:'POST',headers:{'X-Mediateka':'1'},body:JSON.stringify(change)}:{})
+  if(response.status===204)return false
+  if(!response.ok)throw Error()
+  const next=await response.json()
+  data?.items.forEach(releaseItem)
+  data=next
+  metadata.clear()
+  const stored=new Map(next.metadata)
+  for(const item of data.items){
+    if(item.book)continue
+    const k=metadataKey(item)
+    const source=stored.has(k)?k:titleKey(item)
+    if(stored.has(source))metadata.set(k,stored.get(source))
+  }
+  }
+  const map=new Map()
+  for(const item of data.items){
+    const k=key([item])
+    if(!map.has(k))map.set(k,[])
+    map.get(k).push(item)
+  }
+  groups=[...map.values()].map(g=>g.sort((a,b)=>a.season-b.season||a.number-b.number||a.episode.localeCompare(b.episode,'es',{numeric:true}))).sort((a,b)=>a[0].title.localeCompare(b[0].title,'es',{numeric:true}))
+  enrich()
+  return true
+}
+const status=$('#status'),input=$('#path')
+async function browse(path=''){
+  const r=await fetch('/folders?dir='+encodeURIComponent(path))
+  if(!r.ok){status.textContent='No se puede abrir esa carpeta.';return}
+  const {dir,parent,children}=await r.json()
+  input.value=dir;status.textContent=''
+  const dirs=$('#dirs')
+  dirs.replaceChildren()
+  for(const child of [{dir:parent,name:'↑ Carpeta superior'},...children]){
+    const b=document.createElement('button')
+    b.textContent=child.name
+    b.onclick=()=>browse(child.dir)
+    dirs.append(b)
+  }
+  dirs.scrollTop=0
+}
+async function change(action,dir){
+  status.textContent='Actualizando biblioteca…'
+  try{
+    if(!await load({action,dir,type:$('#folders select').value})){status.textContent='';return}
+    showRoots()
+    status.textContent=data.items.length+' títulos encontrados. '+(data.errors.length?'Hay carpetas inaccesibles.':'')
+    if(action==='add'&&data.items.length){folders.close();go($('#folders select').value==='books'?3:0)}
+  }catch{status.textContent='No se pudo actualizar. Comprueba la ruta y los permisos.'}
+}
+function showRoots(){
+  const roots=$('#roots')
+  roots.replaceChildren()
+  for(const r of data.roots){
+    const row=document.createElement('div')
+    row.className='row'
+    row.innerHTML='<small>'+esc(r.dir)+'</small><button>Quitar</button>'
+    row.querySelector('button').onclick=()=>change('remove',r.dir)
+    roots.append(row)
+  }
+  if(data.roots.length){
+    const b=document.createElement('button')
+    b.textContent='Volver a explorar'
+    b.onclick=()=>change('refresh')
+    roots.append(b)
+  }
+}
+function manage(){
+  if(offline){picker.click();return}
+  $('#folders select').value=page===3?'books':'auto'
+  showRoots()
+  status.textContent=''
+  folders.showModal()
+  if(!desktop)browse()
+}
+if(desktop){
+  $('form').hidden=true
+  $('form').style.display='none'
+  $('#dirs').hidden=true
+  $('#add').textContent='Elegir carpeta…'
+}
+$('#manage').innerHTML=icon('folder')
+$('#manage').onclick=manage
+$('form').onsubmit=e=>{e.preventDefault();browse(input.value)}
+$('#add').onclick=()=>change('add',input.value)
+const picker=document.createElement('input')
+if(offline){
+  data={items:[],errors:[],roots:[]}
+  picker.type='file'
+  picker.multiple=true
+  picker.setAttribute('webkitdirectory','')
+  $('#manage').title='Añadir carpeta'
+  picker.onchange=()=>{
+    const files=Array.from(picker.files)
+    const type=page===3?'books':'auto'
+    const directories=new Map()
+    for(const file of files){
+      const path=file.webkitRelativePath||file.name
+      const dir=path.slice(0,path.lastIndexOf('/')+1)
+      if(!directories.has(dir))directories.set(dir,{files:[],images:new Map(),hasBooks:false})
+      const directory=directories.get(dir)
+      directory.files.push(file)
+      if(imageFile.test(file.name))directory.images.set(file.name.toLowerCase(),file)
+      if(bookFile.test(file.name))directory.hasBooks=true
+    }
+    const items=new Map(data.items.map(i=>[i.id,i]))
+    let count=0
+    for(const {files,images,hasBooks} of directories.values()){
+      const subtitles=groupSubtitles(files.map(f=>f.name))
+      const byName=new Map(files.map(f=>[f.name,f]))
+      for(const file of files){
+        if(!accepts(file.name,type,hasBooks))continue
+        const id=file.webkitRelativePath||file.name
+        const art=imageFile.test(file.name)?file:findCover(file.name,images)
+        const old=items.get(id)
+        if(old)releaseItem(old)
+        const info=describe(id,type)
+        if(!info.book)info.subtitles=subtitles.get(file.name)?.map(name=>byName.get(name))
+        items.set(id,{...info,id,hasCover:!!art,epub:/\.epub$/i.test(file.name)?file:null,format:file.name.split('.').pop().toUpperCase(),url:info.book?null:URL.createObjectURL(file),cover:art&&URL.createObjectURL(art)})
+        count++
+      }
+    }
+    picker.value=''
+    if(!count){alert('No se encontraron títulos en esta carpeta.');return}
+    data.items=[...items.values()]
+    load()
+    go(type==='books'?3:0)
+  }
+}
+await configure('status')
+await load()
+if(history.state||location.hash.startsWith('#ficha'))restorePage()
+</script></body></html>

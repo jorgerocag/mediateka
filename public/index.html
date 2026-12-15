@@ -1,0 +1,38 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Mediateka</title><link rel="stylesheet" href="/style.css">
+<body><div id="library"><header><strong><i aria-hidden="true"></i>Mediateka</strong><nav><button>Inicio</button><button>Películas</button><button>Series</button><button>Libros</button><button>Mi lista</button></nav><div class="tools"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 7 7"/></svg><input type="search" placeholder="Buscar títulos" aria-label="Buscar títulos"><button id="manage" title="Gestionar carpetas" aria-label="Gestionar carpetas"></button><button id="settings" title="Configuración" aria-label="Configuración"></button></div></header>
+<main><div id="hero"></div><div id="content"></div></main></div>
+<dialog id="folders"><button class="close" aria-label="Cerrar">×</button><h2>Carpetas de la biblioteca</h2><section id="roots"></section><h3>Añadir carpeta</h3><form><input id="path" aria-label="Ruta de la carpeta" required><button>Ir</button></form><section id="dirs"></section><footer><select aria-label="Contenido"><option value="auto">Detectar tipo</option><option value="movies">Películas</option><option value="series">Series</option><option value="books">Libros</option></select><button class="primary" id="add">Añadir carpeta</button></footer><small id="status"></small></dialog>
+<div id="detail" hidden>
+  <header><strong><i aria-hidden="true"></i>Mediateka</strong>
+    <button id="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12H3m8-8-8 8 8 8"/></svg>Volver a la biblioteca</button>
+  </header>
+  <main id="info" aria-labelledby="title"></main>
+</div>
+<dialog id="matcher" aria-labelledby="match-heading">
+  <button class="close" aria-label="Cerrar">×</button>
+  <h2 id="match-heading">Buscar en TMDB</h2>
+  <p id="match-for"></p>
+  <form id="match-form">
+    <label>Título<input id="match-title" maxlength="250" required autocomplete="off"></label>
+    <label>Año<input id="match-year" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="Todos"></label>
+    <button class="primary">Buscar</button>
+  </form>
+  <div id="match-status" role="status"></div>
+  <div id="suggestions"></div>
+</dialog>
+<dialog id="preferences" aria-labelledby="settings-title">
+  <button class="close" aria-label="Cerrar">×</button>
+  <h2 id="settings-title">Configuración</h2>
+  <div class="row"><h3>Metadatos de TMDB</h3><span id="connection"></span></div>
+  <p>Busca fichas en español para tus películas y series actuales y las que añadas. Solo se envían a TMDB el título, el tipo y el año disponible.</p>
+  <form id="connect">
+    <label for="credential">Token de lectura o clave API (v3)</label>
+    <input id="credential" type="password" maxlength="4096" required autocomplete="off" placeholder="Pega tu credencial de TMDB">
+    <small>Disponible en www.themoviedb.org/settings/api como API Read Access Token o API Key. <span id="storage"></span></small>
+    <footer><button class="primary">Validar y guardar</button><button type="button" id="disconnect">Desconectar</button></footer>
+  </form>
+  <div role="status" id="feedback"></div>
+  <small id="sync"></small>
+  <div class="credits"><img src="/tmdb.svg" alt="TMDB" width="96"><small lang="en">This product uses the TMDB API but is not endorsed or certified by TMDB.</small></div>
+</dialog>
+<script type="module" src="/app.js"></script></body></html>

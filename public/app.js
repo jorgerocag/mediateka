@@ -1,0 +1,639 @@
+import {lookupTMDB,tmdbRequest,suggestTMDB,selectTMDB} from './tmdb.js'
+import {setupSubtitles} from './subtitles.js'
+import {captureFrame} from './frames.js'
+
+const desktop=location.protocol==='mediateka:'
+const offline=location.protocol==='file:'
+const $=s=>document.querySelector(s)
+const icons={settings:'M2 6h4m4 0h12M2 12h12m4 0h4M2 18h4m4 0h12M6 4h4v4H6zM14 10h4v4h-4zM6 16h4v4H6z',book:'M5 19V5a3 3 0 0 1 3-3h11v16H8a2 2 0 0 0 0 4h11M9 2v16',folder:'M2 5h8l2 3h10v12H2z M12 11v6m-3-3h6',movie:'M2 4h20v16H2z M2 9h20M8 4 5 9m9-5-3 5m9-5-3 5',tv:'M2 5h20v14H2zM8 22h8',arrow:'M4 20 20 4M4 4h16v16',play:'M6 4l13 8-13 8z'}
+const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="'+icons[k]+'"/></svg>'
+const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+const nav=[...document.querySelectorAll('nav button')],search=$('input[type=search]'), folders=$('#folders'),detail=$('#detail'),content=$('#content')
+let page=0,groups=[],data,progress=JSON.parse(localStorage.progress||'{}'),saved=new Set(JSON.parse(localStorage.saved||'[]'))
+const categories=['movie','tv','book']
+const category=i=>i.book?'book':i.series?'tv':'movie'
+const preferences=$('#preferences'),credential=$('#credential'),feedback=$('#feedback'),sync=$('#sync')
+let sessionKey='',configured=false,generation=0
+const metadata=new Map()
+const titleKey=i=>JSON.stringify([i.series,i.title,i.year])
+const metadataKey=i=>i.series?titleKey(i):'movie:'+i.id
+const displayTitle=i=>i.tmdb?.title||i.title
+// The standalone HTML has no filesystem service. Keep the token in memory only.
+let dbPromise
+async function browserRecord(key,value){
+  dbPromise??=new Promise((resolve,reject)=>{
+    const open=indexedDB.open('mediateka-tmdb',1)
+    open.onupgradeneeded=()=>open.result.createObjectStore('metadata')
+    open.onsuccess=()=>resolve(open.result)
+    open.onerror=()=>reject(open.error)
+  })
+  const db=await dbPromise
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction('metadata',value?'readwrite':'readonly')
+    const store=tx.objectStore('metadata')
+    const request=value?store.put(value,key):store.get(key)
+    tx.oncomplete=()=>resolve(value||request.result)
+    tx.onabort=()=>reject(tx.error)
+  })
+}
+const browserJobs=new Map()
+async function browserLookup(item,tmdbId){
+  const key=metadataKey(item)
+  let info=tmdbId?null:await browserRecord(key).catch(()=>null)
+  if(!tmdbId&&!info&&!item.series)info=await browserRecord(titleKey(item)).catch(()=>null)
+  if(!info&&sessionKey){
+    info=tmdbId?await selectTMDB(sessionKey,item.series,tmdbId):await lookupTMDB(sessionKey,item)
+    if(info){
+      if(/^\/[a-zA-Z0-9_-]+\.(jpg|png|webp)$/.test(info.poster)){
+        try{
+          const response=await fetch('https://image.tmdb.org/t/p/w500'+info.poster,{signal:AbortSignal.timeout(10000)})
+          if(response.ok)info.image=await response.blob()
+        }catch{}
+      }
+      if(tmdbId)await browserJobs.get(key)?.catch(()=>{})
+      try{await browserRecord(key,info)}
+      catch{if(tmdbId)throw Object.assign(Error(),{status:500});feedback.textContent='El navegador no ha podido guardar las fichas para la próxima sesión.'}
+    }
+  }
+  return info
+}
+async function requestTMDB(action,item,options={}){
+  if(offline){
+    if(action==='suggest')return suggestTMDB(sessionKey,{series:item.series,title:options.query,year:options.year})
+    if(action==='match')return browserLookup(item,options.tmdbId)
+    if(action==='lookup'){
+      const k=metadataKey(item)
+      if(!browserJobs.has(k))browserJobs.set(k,browserLookup(item).finally(()=>browserJobs.delete(k)))
+      return browserJobs.get(k)
+    }
+    if(action==='save'){
+      const key=credential.value.trim()
+      await tmdbRequest(key,'configuration')
+      sessionKey=key
+      localStorage.tmdbEnabled='1'
+    }
+    if(action==='remove'){sessionKey='';delete localStorage.tmdbEnabled}
+    return {configured:!!sessionKey}
+  }
+  const response=await fetch('/tmdb',{method:'POST',headers:{'X-Mediateka':'1'},
+    body:JSON.stringify({...options,action,id:item?.id,credential:action==='save'?credential.value.trim():undefined})})
+  if(!response.ok)throw Object.assign(Error(),{status:response.status})
+  return response.json()
+}
+function message(error){
+  if([401,403].includes(error.status))return 'TMDB ha rechazado la credencial. Comprueba el token o la clave.'
+  if(error.status===404)return 'Esa ficha ya no está disponible. Elige otra coincidencia.'
+  if(error.status===429)return 'Límite de consultas de TMDB alcanzado. Vuelve a intentarlo más tarde.'
+  if(error.status===500)return 'No se pudo acceder al almacenamiento local. Comprueba los permisos y el espacio disponible.'
+  return 'No se pudo conectar con TMDB. Comprueba tu conexión e inténtalo de nuevo.'
+}
+async function configure(action){
+  const buttons=preferences.querySelectorAll('form button')
+  buttons.forEach(b=>b.disabled=true)
+  feedback.textContent=action==='save'?'Validando credencial…':''
+  try{
+    const result=await requestTMDB(action)
+    configured=result.configured
+    $('#connection').textContent=configured?'Configurado':'Sin configurar'
+    $('#disconnect').hidden=!configured
+    credential.value=''
+    if(action!=='status'){
+      feedback.textContent=configured?'Credencial validada.':'Credencial eliminada.'
+      metadata.clear()
+      enrich()
+    }
+  }catch(error){feedback.textContent=message(error)}
+  finally{buttons.forEach(b=>b.disabled=false)}
+}
+$('#settings').innerHTML=icon('settings')
+$('#settings').onclick=()=>preferences.showModal()
+preferences.onclose=()=>{credential.value=''}
+$('#storage').textContent=offline?'La credencial dura una sesión. Las fichas se conservan en este navegador.':'La credencial se guarda sin cifrar en ~/.mediateka. Las fichas y carátulas descargadas se conservan en el equipo sin caducar.'
+$('#connect').onsubmit=e=>{e.preventDefault();if(credential.value.trim())configure('save')}
+$('#disconnect').onclick=()=>configure('remove')
+
+const matcher=$('#matcher'),matchForm=$('#match-form'),suggestions=$('#suggestions'),matchStatus=$('#match-status')
+let searchVersion=0,applying=false
+matcher.oncancel=e=>{if(applying)e.preventDefault()}
+matcher.onclose=()=>{searchVersion++;suggestions.replaceChildren()}
+
+async function applyMatch(item,result){
+  if(applying)return
+  applying=true
+  const controls=matcher.querySelectorAll('button,input')
+  controls.forEach(el=>el.disabled=true)
+  matchStatus.textContent='Guardando la ficha…'
+  try{
+    const info=await requestTMDB('match',item,{tmdbId:result.id})
+    const k=metadataKey(item)
+    metadata.set(k,info)
+    for(const i of data.items){
+      if(i.book||metadataKey(i)!==k)continue
+      if(i.posterURL)URL.revokeObjectURL(i.posterURL)
+      i.posterURL=null
+      i.posterFailed=false
+      i.tmdb=info
+      showMetadata(i)
+    }
+    sync.textContent='Ficha guardada · '+info.title
+    matcher.close()
+    render()
+  }catch(error){matchStatus.textContent=message(error)}
+  finally{applying=false;controls.forEach(el=>el.disabled=false)}
+}
+
+async function findMatches(){
+  const item=matcher.mediaItem
+  const version=++searchVersion
+  const query=$('#match-title').value.trim(),year=$('#match-year').value
+  suggestions.replaceChildren()
+  suggestions.scrollTop=0
+  if(!query){matchStatus.textContent='Escribe un título para buscar.';return}
+  matchStatus.textContent='Buscando en TMDB…'
+  try{
+    const results=await requestTMDB('suggest',item,{query,year})
+    if(version!==searchVersion||!matcher.open)return
+    matchStatus.textContent=results.length?'Selecciona una ficha para guardarla.':'Sin resultados. Prueba con otro título o deja el año en blanco.'
+    for(const result of results){
+      const button=document.createElement('button')
+      const facts=[result.year,result.country,result.original!==result.title&&result.original,'TMDB #'+result.id].filter(Boolean)
+      button.innerHTML='<span class="match-art">'+icon(category(item))+'</span><span>'+
+        (result.id===item.tmdb?.id?'✓ Actual · ':'')+esc(result.title||result.original)+
+        '<small>'+esc(facts.join(' · '))+'</small><small class="summary-text">'+esc(result.overview||'')+'</small></span>'
+      if(/^\/[a-zA-Z0-9_-]+\.(jpg|png|webp)$/.test(result.poster)){
+        const img=new Image()
+        img.alt=''
+        img.loading='lazy'
+        img.src='https://image.tmdb.org/t/p/w185'+result.poster
+        img.onerror=()=>{button.firstChild.innerHTML=icon(category(item))}
+        button.firstChild.replaceChildren(img)
+      }
+      button.onclick=()=>applyMatch(item,result)
+      suggestions.append(button)
+    }
+  }catch(error){if(version===searchVersion)matchStatus.textContent=message(error)}
+}
+matchForm.onsubmit=e=>{e.preventDefault();findMatches()}
+function identify(item){
+  if(!configured){preferences.showModal();return}
+  matcher.mediaItem=item
+  $('#match-for').textContent=item.series?'Se aplicará a todos los episodios de «'+item.title+'».':'Película · '+item.title
+  $('#match-title').value=item.title
+  $('#match-year').value=''
+  matcher.showModal()
+  $('#match-title').select()
+  findMatches()
+}
+
+function showMetadata(i){
+  const box=$('#info .metadata')
+  if(!box||box.mediaItem!==i)return
+  $('#title').textContent=displayTitle(i)
+  document.title=displayTitle(i)+' · Mediateka'
+  if(!i.book)$('#identify').textContent=!configured?'Configurar TMDB':i.tmdb?'Cambiar ficha de TMDB':'Buscar en TMDB'
+  if(!i.series&&!i.book&&!$('video')?.error)box.previousElementSibling.textContent=label([i])
+  box.replaceChildren()
+  const m=i.tmdb
+  if(!m)return
+  const facts=document.createElement('div')
+  facts.className='facts'
+  facts.textContent=[i.series&&m.year,m.genres?.join(', '),m.runtime&&m.runtime+' min',
+    m.seasons&&m.seasons+(m.seasons===1?' temporada':' temporadas'),m.rating&&'★ '+m.rating+'/10','TMDB'].filter(Boolean).join(' · ')
+  box.append(facts)
+  if(m.original&&m.original!==m.title){
+    const original=document.createElement('small')
+    original.textContent='Título original · '+m.original
+    box.append(original)
+  }
+  const overview=document.createElement('p')
+  overview.textContent=m.overview||''
+  box.append(overview)
+}
+async function enrich(){
+  const current=++generation
+  const pending=new Map()
+  sync.textContent=''
+  const useStored=configured||(offline&&localStorage.tmdbEnabled==='1')
+  for(const i of data?.items||[]){
+    if(i.book)continue
+    const k=metadataKey(i)
+    i.tmdb=useStored?metadata.get(k):null
+    showMetadata(i)
+    if(!useStored||metadata.has(k))continue
+    if(!pending.has(k))pending.set(k,[])
+    pending.get(k).push(i)
+  }
+  render()
+  let done=0,misses=0
+  for(const items of pending.values()){
+    sync.textContent=(configured?'Consultando TMDB · ':'Leyendo fichas guardadas · ')+done+' de '+pending.size
+    try{
+      const k=metadataKey(items[0])
+      if(metadata.has(k))continue
+      const info=await requestTMDB('lookup',items[0])
+      if(current!==generation)return
+      if(metadata.has(k))continue
+      metadata.set(k,info)
+      if(!info)misses++
+      for(const i of items){
+        i.tmdb=info
+        showMetadata(i)
+        if(info)for(const button of cards.get(i)||[])button.refresh()
+      }
+      done++
+    }catch(error){
+      if(current!==generation)return
+      sync.textContent=message(error)+(offline?' Vuelve a añadir la carpeta para reintentar.':' Usa «Volver a explorar» para reintentar.')
+      if(search.value)render()
+      return
+    }
+  }
+  if(done){
+    sync.textContent=(done-misses)+' fichas encontradas · '+misses+' sin coincidencia'
+    if(search.value)render()
+  }
+}
+
+function remotePoster(item){
+  if(item.hasCover||item.posterFailed)return
+  if(offline&&item.tmdb?.image instanceof Blob)return item.posterURL??=URL.createObjectURL(item.tmdb.image)
+  const path=item.tmdb?.poster
+  if(/^\/[a-zA-Z0-9_-]+\.(jpg|png|webp)$/.test(path))return offline?'https://image.tmdb.org/t/p/w500'+path:'/poster?id='+item.id+'&amp;tmdb='+Number(item.tmdb.id)
+}
+function coverURL(item){
+  if(remotePoster(item))return remotePoster(item)
+  if(item.epub)return null
+  if(item.cover||offline)return item.cover
+  return item.book&&!item.hasCover?null:'/cover?id='+item.id
+}
+function releaseItem(item){
+  item.disposed=true
+  if(item.posterURL)URL.revokeObjectURL(item.posterURL)
+  if(item.url)URL.revokeObjectURL(item.url)
+  if(item.cover)URL.revokeObjectURL(item.cover)
+}
+// Decode one video at a time, even when a whole shelf enters the viewport.
+let frameQueue=Promise.resolve()
+async function loadFrame(button,item){
+  if(!button.isConnected||remotePoster(item))return
+  const blob=await (item.frame??=captureFrame(offline?item.url:'/play?id='+item.id))
+  if(!blob||item.disposed)return
+  item.cover??=URL.createObjectURL(blob)
+  if(!button.isConnected||remotePoster(item))return
+  const img=new Image()
+  img.alt=''
+  img.src=item.cover
+  button.querySelector('.poster').prepend(img)
+}
+
+const visibleCards=new IntersectionObserver(entries=>{
+  for(const entry of entries){
+    if(!entry.isIntersecting)continue
+    const button=entry.target,item=button.mediaItem
+    visibleCards.unobserve(button)
+    if(item.book)loadBookCover(button,item)
+    else frameQueue=frameQueue.then(()=>loadFrame(button,item)).catch(()=>{})
+  }
+},{rootMargin:'400px'})
+
+// Share each extraction between the shelf and the detail page.
+async function loadBookCover(container,item){
+  if(!container.isConnected)return
+  if(item.epub)item.extraction??=epubCover(item.epub).then(image=>{
+    if(image&&!item.disposed){
+      if(item.cover)URL.revokeObjectURL(item.cover)
+      item.cover=URL.createObjectURL(new Blob([image.bytes],{type:image.type}))
+    }
+    item.epub=null
+  })
+  const poster=container.querySelector('.poster')
+  await item.extraction
+  if(item.cover&&poster.isConnected){
+    const img=new Image()
+    img.onerror=()=>img.remove()
+    img.src=item.cover
+    poster.append(img)
+  }
+}
+function poster(i){
+  const src=coverURL(i)
+  const progressBar=i.book?'':'<em style="width:'+(progress[i.id]?.percent||0)+'%"></em>'
+  return '<div class="poster'+(i.book?' book':'')+'">'+icon(category(i))+(src?'<img loading="lazy" alt="" src="'+src+'">':'')+progressBar+'</div>'
+}
+const key=g=>g[0].series?g[0].title+'|'+g[0].year:g[0].id
+const recent=g=>g.filter(i=>progress[i.id]).sort((a,b)=>progress[b.id].date-progress[a.id].date)[0]
+const label=g=>g[0].coverOnly?'Libro':g[0].series?g.length+' episodio'+(g.length===1?'':'s'):[g[0].tmdb?.year||g[0].year,g[0].format].filter(Boolean).join(' · ')
+function go(n){page=n;search.value='';render()}
+nav.forEach((el,n)=>el.onclick=()=>go(n))
+search.oninput=render
+const cards=new Map()
+function shelf(title,list,resume=false){
+  if(!list.length)return
+  const grid=document.createElement('div')
+  grid.className='grid'
+  content.insertAdjacentHTML('beforeend','<h2>'+esc(title)+'</h2>')
+  content.append(grid)
+  for(const g of list){
+    const i=recent(g)||g[0],button=document.createElement('button')
+    button.className='card'
+    if(!cards.has(i))cards.set(i,[])
+    cards.get(i).push(button)
+    button.refresh=()=>{
+      visibleCards.unobserve(button)
+      button.innerHTML=poster(i)+'<span>'+esc(displayTitle(i))+'</span><small>'+esc(resume&&i.series?i.episode:label(g))+'</small>'
+      button.mediaItem=i
+      const img=button.querySelector('img')
+      if(img)img.onerror=()=>{
+        if(!img.isConnected)return
+        if(remotePoster(i)){
+          i.posterFailed=true
+          const local=coverURL(i)
+          if(local){img.src=local;return}
+        }
+        img.remove()
+        if(!i.book&&!i.hasCover&&!i.cover)visibleCards.observe(button)
+      }
+      if(i.epub||(!i.book&&!img))visibleCards.observe(button)
+    }
+    button.refresh()
+    button.groupKey=key(g)
+    button.resume=resume
+    button.onclick=()=>{
+      history.replaceState({page,query:search.value,y:scrollY,group:key(g),resume,top:button.getBoundingClientRect().top},'')
+      openTitle(g,i)
+    }
+    grid.append(button)
+  }
+}
+function render(){
+  if(!data)return
+  nav.forEach((el,n)=>el.classList.toggle('active',n===page))
+  cards.clear()
+  visibleCards.disconnect()
+  content.replaceChildren()
+  const hero=$('#hero'),query=search.value.trim().toLowerCase()
+  hero.replaceChildren()
+  if(!groups.length&&!page&&!query){
+    hero.innerHTML='<div class="intro"><h1>Tu cine<br><span>en casa</span></h1><p>Elige una carpeta para reunir tus películas, series y libros en Mediateka.</p><button class="primary">'+icon('folder')+' Añadir carpeta</button></div><div class="art" aria-hidden="true"></div>'
+    hero.querySelector('button').onclick=manage
+    content.innerHTML='<h2>Biblioteca</h2><div class="summary">'+categories.map((kind,n)=>'<button>'+icon(kind)+'<span>'+nav[n+1].textContent+'<small>00</small></span>'+icon('arrow')+'</button>').join('')+'</div>'
+    content.querySelectorAll('button').forEach((el,n)=>el.onclick=()=>go(n+1))
+  }else if(query||page){
+    const list=groups.filter(g=>query?[g[0].title,g[0].tmdb?.title,g[0].tmdb?.original].some(t=>t?.toLowerCase().includes(query)):page===4?saved.has(key(g)):category(g[0])===categories[page-1])
+    shelf(query?'Resultados':nav[page].textContent,list)
+    if(!list.length)content.innerHTML='<h2>'+ (query?'Sin resultados':page===4?'Guarda títulos desde su ficha para verlos aquí.':'Todavía no hay '+nav[page].textContent.toLowerCase())+'</h2>'
+    if(!list.length&&!query&&page!==4){
+      if(page===3)content.insertAdjacentHTML('beforeend','<p>Añade una carpeta con libros o imágenes de portadas. Mediateka busca la portada dentro de cada EPUB.</p>')
+      const add=document.createElement('button')
+      add.className='primary'
+      add.innerHTML=icon('folder')+' Añadir carpeta'
+      add.onclick=manage
+      content.append(add)
+    }
+  }else{
+    shelf('Seguir viendo',groups.filter(recent).sort((a,b)=>progress[recent(b).id].date-progress[recent(a).id].date),true)
+    categories.forEach((kind,n)=>shelf(nav[n+1].textContent,groups.filter(g=>category(g[0])===kind)))
+  }
+  if(data.errors.length)content.insertAdjacentHTML('afterbegin','<p>No se pudo leer '+esc(data.errors.join(', '))+'</p>')
+}
+history.scrollRestoration='manual'
+function stopPlayer(){
+  const video=$('#info video')
+  if(!video)return
+  video.pause()
+  video.ontimeupdate?.()
+  video.ontimeupdate=video.onerror=video.onloadedmetadata=null
+  video.removeAttribute('src')
+  video.load()
+}
+function openTitle(g,i,restore=false){
+  if(!restore){
+    const url=offline?'#ficha':'#ficha/'+i.id
+    // Changing episodes stays within the same visit to a series.
+    if(detail.hidden)history.pushState({item:i.id},'',url)
+    else history.replaceState({item:i.id},'',url)
+  }
+  stopPlayer()
+  $('#library').hidden=true
+  detail.hidden=false
+  const info=$('#info')
+  info.className=i.book?'reading':'watching'
+  const media=i.book?poster(i):'<video controls playsinline preload="metadata"></video>'
+  const kind=i.book?'Libro':i.series?'Serie':'Película'
+  info.innerHTML='<div class="media">'+media+'</div><div class="description">'+
+    '<div class="kind">'+kind+'</div><h1 id="title" tabindex="-1"></h1>'+
+    '<p class="edition">'+esc(i.series?i.episode:label(g))+'</p><div class="metadata"></div>'+
+    '<div class="actions"><button id="save"></button></div>'+
+    (i.series?'<section aria-label="Episodios"><h2>Episodios</h2></section>':'')+'</div>'
+  if(!i.book){
+    const identifyButton=document.createElement('button')
+    identifyButton.id='identify'
+    identifyButton.onclick=()=>identify(i)
+    info.querySelector('button').before(identifyButton)
+  }
+  info.querySelector('.metadata').mediaItem=i
+  showMetadata(i)
+  const video=info.querySelector('video'),save=$('#save')
+  if(i.book){
+    if(i.epub)loadBookCover(info,i)
+    const img=info.querySelector('img')
+    if(img)img.onerror=()=>img.remove()
+  }else{
+    video.onloadedmetadata=()=>{if(progress[i.id]) video.currentTime=progress[i.id].time}
+    video.onerror=()=>info.querySelector('p').textContent='No se pudo reproducir este archivo '+i.format+'. Comprueba la ruta y la compatibilidad del navegador con sus códecs.'
+    video.ontimeupdate=()=>{
+      if(!Number.isFinite(video.duration)||!video.currentTime)return
+      if(video.ended||video.duration-video.currentTime<1)delete progress[i.id]
+      else progress[i.id]={time:video.currentTime,percent:100*video.currentTime/video.duration,date:Date.now()}
+      localStorage.progress=JSON.stringify(progress)
+    }
+    setupSubtitles(video,i,offline)
+    video.src=offline?i.url:'/play?id='+i.id
+  }
+  const update=()=>save.textContent=saved.has(key(g))?'✓ En mi lista':'+ Mi lista'
+  save.onclick=()=>{if(saved.has(key(g)))saved.delete(key(g));else saved.add(key(g));localStorage.saved=JSON.stringify([...saved]);update()}
+  update()
+  if(i.series) for(const ep of g){
+    const btn=document.createElement('button')
+    if(ep===i)btn.setAttribute('aria-current','true')
+    btn.textContent=(ep===i?'▶ ':'')+ep.episode
+    btn.onclick=()=>{openTitle(g,ep);$('video').play().catch(()=>{})}
+    info.querySelector('section').append(btn)
+  }
+  window.scrollTo(0,0)
+  $('#title').focus({preventScroll:true})
+}
+function restorePage(){
+  const state=history.state||{}
+  const id=state.item||location.hash.match(/^#ficha\/([a-f0-9]{64})$/)?.[1]
+  if(id){
+    const group=groups.find(g=>g.some(i=>i.id===id))
+    if(group){
+      openTitle(group,group.find(i=>i.id===id),true)
+      return
+    }
+    history.replaceState({},'',location.pathname+location.search)
+  }
+  stopPlayer()
+  $('#info').replaceChildren()
+  detail.hidden=true
+  $('#library').hidden=false
+  document.title='Mediateka'
+  page=state.page??0
+  search.value=state.query||''
+  render()
+  const card=[...content.querySelectorAll('.card')].find(b=>b.groupKey===state.group&&b.resume===state.resume)
+  if(card){
+    card.focus({preventScroll:true})
+    window.scrollBy(0,card.getBoundingClientRect().top-state.top)
+  }else window.scrollTo(0,state.y||0)
+}
+window.onpopstate=()=>{
+  for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close()
+  restorePage()
+}
+$('#back').onclick=()=>{
+  if(history.state?.item)history.back()
+  else{
+    history.replaceState({},'',location.pathname+location.search)
+    restorePage()
+  }
+}
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&!event.repeat&&!detail.hidden&&!document.fullscreenElement&&!$('dialog[open]'))$('#back').click()
+})
+document.querySelectorAll('.close').forEach(b=>b.onclick=()=>b.parentElement.close())
+async function load(change){
+  if(!offline){
+  const response=await fetch('/library',change?{method:'POST',headers:{'X-Mediateka':'1'},body:JSON.stringify(change)}:{})
+  if(response.status===204)return false
+  if(!response.ok)throw Error()
+  const next=await response.json()
+  data?.items.forEach(releaseItem)
+  data=next
+  metadata.clear()
+  const stored=new Map(next.metadata)
+  for(const item of data.items){
+    if(item.book)continue
+    const k=metadataKey(item)
+    const source=stored.has(k)?k:titleKey(item)
+    if(stored.has(source))metadata.set(k,stored.get(source))
+  }
+  }
+  const map=new Map()
+  for(const item of data.items){
+    const k=key([item])
+    if(!map.has(k))map.set(k,[])
+    map.get(k).push(item)
+  }
+  groups=[...map.values()].map(g=>g.sort((a,b)=>a.season-b.season||a.number-b.number||a.episode.localeCompare(b.episode,'es',{numeric:true}))).sort((a,b)=>a[0].title.localeCompare(b[0].title,'es',{numeric:true}))
+  enrich()
+  return true
+}
+const status=$('#status'),input=$('#path')
+async function browse(path=''){
+  const r=await fetch('/folders?dir='+encodeURIComponent(path))
+  if(!r.ok){status.textContent='No se puede abrir esa carpeta.';return}
+  const {dir,parent,children}=await r.json()
+  input.value=dir;status.textContent=''
+  const dirs=$('#dirs')
+  dirs.replaceChildren()
+  for(const child of [{dir:parent,name:'↑ Carpeta superior'},...children]){
+    const b=document.createElement('button')
+    b.textContent=child.name
+    b.onclick=()=>browse(child.dir)
+    dirs.append(b)
+  }
+  dirs.scrollTop=0
+}
+async function change(action,dir){
+  status.textContent='Actualizando biblioteca…'
+  try{
+    if(!await load({action,dir,type:$('#folders select').value})){status.textContent='';return}
+    showRoots()
+    status.textContent=data.items.length+' títulos encontrados. '+(data.errors.length?'Hay carpetas inaccesibles.':'')
+    if(action==='add'&&data.items.length){folders.close();go($('#folders select').value==='books'?3:0)}
+  }catch{status.textContent='No se pudo actualizar. Comprueba la ruta y los permisos.'}
+}
+function showRoots(){
+  const roots=$('#roots')
+  roots.replaceChildren()
+  for(const r of data.roots){
+    const row=document.createElement('div')
+    row.className='row'
+    row.innerHTML='<small>'+esc(r.dir)+'</small><button>Quitar</button>'
+    row.querySelector('button').onclick=()=>change('remove',r.dir)
+    roots.append(row)
+  }
+  if(data.roots.length){
+    const b=document.createElement('button')
+    b.textContent='Volver a explorar'
+    b.onclick=()=>change('refresh')
+    roots.append(b)
+  }
+}
+function manage(){
+  if(offline){picker.click();return}
+  $('#folders select').value=page===3?'books':'auto'
+  showRoots()
+  status.textContent=''
+  folders.showModal()
+  if(!desktop)browse()
+}
+if(desktop){
+  $('form').hidden=true
+  $('form').style.display='none'
+  $('#dirs').hidden=true
+  $('#add').textContent='Elegir carpeta…'
+}
+$('#manage').innerHTML=icon('folder')
+$('#manage').onclick=manage
+$('form').onsubmit=e=>{e.preventDefault();browse(input.value)}
+$('#add').onclick=()=>change('add',input.value)
+const picker=document.createElement('input')
+if(offline){
+  data={items:[],errors:[],roots:[]}
+  picker.type='file'
+  picker.multiple=true
+  picker.setAttribute('webkitdirectory','')
+  $('#manage').title='Añadir carpeta'
+  picker.onchange=()=>{
+    const files=Array.from(picker.files)
+    const type=page===3?'books':'auto'
+    const directories=new Map()
+    for(const file of files){
+      const path=file.webkitRelativePath||file.name
+      const dir=path.slice(0,path.lastIndexOf('/')+1)
+      if(!directories.has(dir))directories.set(dir,{files:[],images:new Map(),hasBooks:false})
+      const directory=directories.get(dir)
+      directory.files.push(file)
+      if(imageFile.test(file.name))directory.images.set(file.name.toLowerCase(),file)
+      if(bookFile.test(file.name))directory.hasBooks=true
+    }
+    const items=new Map(data.items.map(i=>[i.id,i]))
+    let count=0
+    for(const {files,images,hasBooks} of directories.values()){
+      const subtitles=groupSubtitles(files.map(f=>f.name))
+      const byName=new Map(files.map(f=>[f.name,f]))
+      for(const file of files){
+        if(!accepts(file.name,type,hasBooks))continue
+        const id=file.webkitRelativePath||file.name
+        const art=imageFile.test(file.name)?file:findCover(file.name,images)
+        const old=items.get(id)
+        if(old)releaseItem(old)
+        const info=describe(id,type)
+        if(!info.book)info.subtitles=subtitles.get(file.name)?.map(name=>byName.get(name))
+        items.set(id,{...info,id,hasCover:!!art,epub:/\.epub$/i.test(file.name)?file:null,format:file.name.split('.').pop().toUpperCase(),url:info.book?null:URL.createObjectURL(file),cover:art&&URL.createObjectURL(art)})
+        count++
+      }
+    }
+    picker.value=''
+    if(!count){alert('No se encontraron títulos en esta carpeta.');return}
+    data.items=[...items.values()]
+    load()
+    go(type==='books'?3:0)
+  }
+}
+await configure('status')
+await load()
+if(history.state||location.hash.startsWith('#ficha'))restorePage()

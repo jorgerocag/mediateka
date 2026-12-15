@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 560">
+<defs>
+ <pattern id="lines" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(32)"><path fill="#fff" d="M0 0h7v16H0z"/></pattern>
+ <g id="disc" fill="none" stroke="white" stroke-width="6">
+ <circle r="90"/><circle r="105"/><circle r="120"/><circle r="135"/><circle r="150"/><circle r="165"/><circle r="180"/><circle r="195"/><circle r="210"/><circle r="225"/><circle r="240"/><circle r="255"/><circle r="270"/><circle r="285"/><circle r="300"/><circle r="315"/><circle r="330"/><circle r="345"/><circle r="360"/><circle r="375"/><circle r="390"/><circle r="405"/><circle r="420"/><circle r="435"/><circle r="450"/><circle r="465"/><circle r="480"/><circle r="495"/><circle r="510"/>
+ </g>
+ <clipPath id="eye"><path d="M0 280Q400-190 800 280Q400 750 0 280"/></clipPath>
+</defs>
+<path fill="#1029ee" d="M0 0h800v560H0z"/>
+<path fill="url(#lines)" d="M0 0h800v560H0z"/>
+<g clip-path="url(#eye)">
+<path fill="#1029ee" d="M0 0h800v560H0z"/>
+<use href="#disc" x="400" y="280"/>
+<circle cx="400" cy="280" r="146" fill="#101010"/>
+<path fill="#fff" d="M363 208v144l117-72z"/>
+</g>
+</svg>
