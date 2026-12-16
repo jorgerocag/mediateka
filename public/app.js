@@ -1,3 +1,4 @@
+import {searchable,pickMovies} from './selection.js'
 import {recordViewing,localDay,showCalendar} from './calendar.js'
 import {watchList,watchedState,setupWatched} from './watched.js'
 import {lookupTMDB,tmdbRequest,suggestTMDB,selectTMDB} from './tmdb.js'
@@ -366,6 +367,23 @@ function poster(i,showProgress=true){
 const key=g=>g[0].series?g[0].title+'|'+g[0].year:g[0].id
 const recent=g=>g.filter(i=>!watched.seen(i.id)&&progress[i.id]).sort((a,b)=>progress[b.id].date-progress[a.id].date)[0]
 const label=g=>g[0].coverOnly?'Libro':g[0].series?g.length+' episodio'+(g.length===1?'':'s'):[g[0].tmdb?.year||g[0].year,g[0].format].filter(Boolean).join(' · ')
+const sizeControl=$('#cover-size')
+sizeControl.value=localStorage.getItem('coverSize')||'100'
+function resizeCovers(){
+  document.documentElement.style.setProperty('--cover-scale',sizeControl.value/100)
+  $('#library-tools output').value=sizeControl.value+'%'
+}
+resizeCovers()
+sizeControl.oninput=()=>{
+  resizeCovers()
+  localStorage.setItem('coverSize',sizeControl.value)
+}
+const surprisePage=6
+let picks=[]
+$('#surprise').onclick=()=>{
+  picks=pickMovies(groups.map(g=>g[0]))
+  go(surprisePage)
+}
 let calendarDate=new Date()
 function go(n){
   if(n===5)calendarDate=new Date()
@@ -491,7 +509,7 @@ function shelf(title,list,resume=false){
     button.groupKey=key(g)
     button.resume=resume
     button.onclick=()=>{
-      history.replaceState({page,query:search.value,y:scrollY,group:key(g),resume,top:button.getBoundingClientRect().top},'')
+      history.replaceState({page,picks:page===surprisePage?picks:undefined,query:search.value,y:scrollY,group:key(g),resume,top:button.getBoundingClientRect().top},'')
       openTitle(g,i)
     }
     grid.append(tile)
@@ -504,7 +522,9 @@ function render(){
   cards.clear()
   visibleCards.disconnect()
   content.replaceChildren()
-  const hero=$('#hero'),query=search.value.trim().toLowerCase()
+  const hero=$('#hero'),query=searchable(search.value.trim())
+  $('#library-tools').hidden=!groups.length||(page===5&&!query)
+  $('#surprise').disabled=!groups.some(g=>category(g[0])==='movie')
   hero.replaceChildren()
   if(!groups.length&&!page&&!query){
     hero.innerHTML='<div class="intro"><h1>Tu cine<br><span>en casa</span></h1><p>Elige una carpeta para reunir tus películas, series y libros en Mediateka.</p><button class="primary">'+icon('folder')+' Añadir carpeta</button></div><div class="art" aria-hidden="true"></div>'
@@ -517,8 +537,13 @@ function render(){
       history.replaceState({page,y:scrollY,calendarDate},'')
       openTitle(group,item)
     })
+  }else if(page===surprisePage&&!query){
+    const movies=new Map(groups.filter(g=>category(g[0])==='movie').map(g=>[g[0].id,g]))
+    const selection=picks.map(id=>movies.get(id)).filter(Boolean)
+    if(selection.length)shelf('Tu selección al azar',selection)
+    else content.innerHTML='<h2>No quedan películas de esta selección.</h2>'
   }else if(query||page){
-    const list=groups.filter(g=>query?[g[0].title,g[0].tmdb?.title,g[0].tmdb?.original].some(t=>t?.toLowerCase().includes(query)):page===4?saved.has(key(g)):category(g[0])===categories[page-1])
+    const list=groups.filter(g=>query?[g[0].title,g[0].tmdb?.title,g[0].tmdb?.original].some(t=>searchable(t).includes(query)):page===4?saved.has(key(g)):category(g[0])===categories[page-1])
     shelf(query?'Resultados':nav[page].textContent,list)
     if(!list.length)content.innerHTML='<h2>'+ (query?'Sin resultados':page===4?'Guarda títulos desde su ficha para verlos aquí.':'Todavía no hay '+nav[page].textContent.toLowerCase())+'</h2>'
     if(!list.length&&!query&&page!==4){
@@ -775,6 +800,7 @@ function restorePage(){
   $('#library').hidden=false
   document.title='Mediateka'
   calendarDate=state.calendarDate||new Date()
+  picks=state.picks||[]
   page=state.page??0
   search.value=state.query||''
   render()

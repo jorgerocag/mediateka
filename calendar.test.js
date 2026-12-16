@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {localDay,monthDays,recordViewing,dayEntries,dailyPosters} from './public/calendar.js'
+import {localDay,monthDays,recordViewing,dayEntries,dailyPosters,viewingLabel} from './public/calendar.js'
 
 test('Calendario local con febrero bisiesto y cambio de año',()=>{
   assert.equal(monthDays(new Date(2024,1,1)).length,29)
@@ -26,4 +26,13 @@ test('Una miniatura por serie, incluso si un episodio ya no está disponible',()
   const library=new Map([['b',{item:{...second,series:true}}]])
   const entries=[first,second,{...first,id:'c',year:'2024'},{id:'d',title:'Mar'}]
   assert.deepEqual(dailyPosters(entries,library).map(p=>p.entry.id),['b','c','d'])
+})
+
+test('El calendario distingue el capítulo de la versión del archivo',()=>{
+  const entry={episode:'[Judas] Witch Hat Atelier - S01E09 V2'}
+  assert.equal(viewingLabel(entry),'Temporada 1, capítulo 9')
+  assert.equal(viewingLabel({episode:'T1 · E9 V2'}),'Temporada 1, capítulo 9')
+  assert.equal(viewingLabel(entry,{season:2,number:4}),'Temporada 2, capítulo 4')
+  assert.equal(viewingLabel({episode:'V2'}),'Episodio')
+  assert.equal(viewingLabel({episode:null}),'Película')
 })

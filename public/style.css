@@ -45,7 +45,7 @@ h2{font-size:clamp(36px,4vw,84px);margin:clamp(42px,4.6vw,90px) 0 24px;border-to
 .summary svg{width:1em;height:1em}
 .summary svg:last-child{margin-left:auto;color:var(--blue)}
 .summary small{font-size:15px;vertical-align:super;margin-left:10px;letter-spacing:0;color:var(--blue)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,205px),1fr));gap:36px 1.8vw}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,calc(205px * var(--cover-scale,1))),1fr));gap:36px 1.8vw}
 .card{padding:0;border:0;display:block;text-align:left;overflow:hidden;align-self:start;font-size:21px;letter-spacing:-.035em}
 .card span,.card small{display:block;overflow-wrap:anywhere}
 .card small{margin-top:4px;font-size:15px;letter-spacing:0;font-weight:400;color:var(--muted)}
@@ -78,7 +78,7 @@ header{flex-wrap:wrap;padding:20px 0 8px}
 nav{order:3;width:100%;justify-content:space-between}
 nav button{font-size:16px}
 .intro p{font-size:17px}
-.grid{grid-template-columns:repeat(auto-fill,minmax(155px,1fr))}
+.grid{grid-template-columns:repeat(auto-fill,minmax(calc(155px * var(--cover-scale,1)),1fr))}
 }
 @media(max-width:700px){
 #hero:not(:empty){grid-template-columns:1fr;gap:22px}
@@ -99,7 +99,7 @@ nav button{font-size:clamp(13px,4vw,16px)}
 header{gap:12px}
 footer{flex-wrap:wrap}
 dialog{padding:22px}
-.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 14px}
+.grid{grid-template-columns:repeat(auto-fill,minmax(calc((50% - 7px) * var(--cover-scale,1)),1fr));gap:24px 14px}
 .card{font-size:18px}
 }
 .subtitles{display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;margin:12px 0 18px}
@@ -287,3 +287,10 @@ dialog{padding:22px}
 @media(max-width:480px){
   .days button{font-size:13px;padding:6px 2px;height:76px}
 }
+
+#library-tools:not([hidden]),#library-tools label{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#library-tools{justify-content:space-between;margin-top:24px}
+#library-tools button{font-size:16px;padding:10px 18px}
+#library-tools label{font-size:14px;color:var(--muted)}
+#cover-size{accent-color:var(--blue);padding:0;cursor:pointer;width:clamp(96px,14vw,200px)}
+#library-tools output{min-width:4ch;font-variant-numeric:tabular-nums}

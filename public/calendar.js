@@ -24,7 +24,7 @@ export function recordViewing(storage,item,date,finished){
     entry.finished=true
   }else{
     const {id,title,episode,series,year}=item
-    entries.push({id,title,episode:series?episode:null,year,finished})
+    entries.push({id,title,episode:series?episode:null,...(series?{season:item.season,number:item.number}:{}),year,finished})
   }
   storage['viewings:'+day]=JSON.stringify(entries)
 }
@@ -38,6 +38,18 @@ export function dailyPosters(entries,library){
     if(!titles.has(key)||(!titles.get(key).match&&match))titles.set(key,{entry,match})
   }
   return [...titles.values()]
+}
+
+export function viewingLabel(entry,item){
+  if(!entry.episode&&!item?.series)return 'Película'
+  for(const source of [item,entry]){
+    if(source?.number>0 && source.season>=0)return 'Temporada '+Number(source.season)+', capítulo '+Number(source.number)
+  }
+  for(const name of [entry.episode,item?.episode]){
+    const match=/(?:^|[^a-z0-9])(?:[st](\d+)\s*·?\s*e(\d+)|(\d+)x(\d+))/i.exec(name)
+    if(match)return 'Temporada '+Number(match[1]||match[3])+', capítulo '+Number(match[2]||match[4])
+  }
+  return 'Episodio'
 }
 
 export function showCalendar(container,selected,groups,displayTitle,calendarPoster,open){
@@ -71,7 +83,7 @@ export function showCalendar(container,selected,groups,displayTitle,calendarPost
       const row=document.createElement(match?'button':'div')
       const status=document.createElement('small')
       row.textContent=match?displayTitle(match.item):entry.title
-      status.textContent=[entry.episode||'Película',entry.year,entry.finished?'Finalizado':'Parcial',!match&&'Fuera de la biblioteca'].filter(Boolean).join(' · ')
+      status.textContent=[viewingLabel(entry,match?.item),entry.year,entry.finished?'Finalizado':'Parcial',!match&&'Fuera de la biblioteca'].filter(Boolean).join(' · ')
       row.append(status)
       if(match)row.onclick=()=>open(match.group,match.item,selected)
       list.append(row)

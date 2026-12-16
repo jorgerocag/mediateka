@@ -1,6 +1,9 @@
 <!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Mediateka</title><script src="/theme.js"></script><link rel="stylesheet" href="/style.css">
 <body><div id="library"><header><button class="logo" aria-label="Mediateka, ir a Inicio"><i aria-hidden="true"></i>Mediateka</button><nav><button>Inicio</button><button>Películas</button><button>Series</button><button>Libros</button><button>Mi lista</button><button>Calendario</button></nav><div class="tools"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 7 7"/></svg><input type="search" placeholder="Buscar títulos" aria-label="Buscar títulos"><button id="manage" title="Gestionar carpetas" aria-label="Gestionar carpetas"></button><button id="settings" title="Configuración" aria-label="Configuración"></button></div></header>
-<main><div id="hero"></div><div id="content"></div></main></div>
+<main><div id="library-tools" hidden>
+  <button id="surprise" class="primary">Sorpréndeme</button>
+  <label>Carátulas <input id="cover-size" type="range" min="70" max="150" step="10" value="100" aria-label="Tamaño de las carátulas"><output for="cover-size"></output></label>
+</div><div id="hero"></div><div id="content"></div></main></div>
 <div id="progress-menu" popover></div>
 <dialog id="folders"><button class="close" aria-label="Cerrar">×</button><h2>Carpetas de la biblioteca</h2><section id="roots"></section><h3>Añadir carpeta</h3><form><input id="path" aria-label="Ruta de la carpeta" required><button>Ir</button></form><section id="dirs"></section><footer><select aria-label="Contenido"><option value="auto">Detectar tipo</option><option value="movies">Películas</option><option value="series">Series</option><option value="books">Libros</option></select><button class="primary" id="add">Añadir carpeta</button></footer><small id="status"></small></dialog>
 <div id="detail" hidden>

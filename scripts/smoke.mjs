@@ -72,6 +72,23 @@ app.on('browser-window-created',(_,win)=>{
       await run('document.querySelector("#hero button").click(); document.querySelector("#add").click()')
       await waitFor('document.querySelectorAll(".card").length===3')
       await waitFor('[...document.querySelectorAll(".card img")].filter(i=>i.naturalWidth).length===3')
+      assert.equal(await run(`(()=>{
+        const slider=document.querySelector('#cover-size')
+        const width=()=>document.querySelector('.poster').offsetWidth
+        const original=width()
+        slider.value=150
+        slider.dispatchEvent(new Event('input'))
+        const larger=width()>original && localStorage.coverSize==='150'
+        slider.value=100
+        slider.dispatchEvent(new Event('input'))
+        const input=document.querySelector('input[type=search]')
+        input.value='PELICULA'
+        input.dispatchEvent(new Event('input'))
+        const match=document.querySelectorAll('.card').length===1 && document.querySelector('.card').innerText.includes('Película')
+        document.querySelector('#surprise').click()
+        return larger && match && !input.value && document.querySelectorAll('.card').length===1 &&
+          document.querySelector('.card').innerText.includes('Película') && !document.querySelector('video') && document.querySelector('#detail').hidden
+      })()`),true)
       await run(`document.querySelector('nav button:nth-child(4)').click()
         const search=document.querySelector('input[type=search]')
         search.value='Libr'
@@ -136,7 +153,7 @@ app.on('browser-window-created',(_,win)=>{
       await run(`{
         const key='viewings:'+document.querySelector('.days [aria-current]').dataset.day
         const movie=JSON.parse(localStorage[key])[0]
-        const ep={id:'missing',title:'Serie retirada',episode:'T1 · E1'}
+        const ep={id:'missing',title:'Serie retirada',episode:'[Judas] Witch Hat Atelier - S01E09 V2'}
         localStorage[key]=JSON.stringify([movie,ep,{...ep,id:'missing2',episode:'T1 · E2'},{id:'other',title:'Otra'}])
         document.querySelector('.month button:nth-of-type(2)').click()
         localStorage[key]=JSON.stringify([movie])
@@ -146,6 +163,7 @@ app.on('browser-window-created',(_,win)=>{
       assert.equal(await run('document.querySelector(".days .day-count").textContent'),'4')
       assert.equal(await run('document.querySelectorAll(".viewings>*").length'),4)
       assert.equal(await run('document.querySelector(".thumbnail+.thumbnail svg").getBoundingClientRect().width>0'),true)
+      assert.match(await run('document.querySelector(".viewings>*:nth-child(2) small").textContent'),/^Temporada 1, capítulo 9 · Parcial/)
       console.log('Miniaturas, episodios agrupados y carátula ausente verificados')
       await run('document.querySelector(".month button").click()')
       assert.equal(await run('document.querySelectorAll(".days [aria-current]").length'),0)
@@ -289,7 +307,8 @@ app.on('browser-window-created',(_,win)=>{
           const rect=img.getBoundingClientRect(),day=img.closest('button').getBoundingClientRect()
           return rect.width>0 && rect.top>=day.top+25 && rect.bottom<=day.bottom && rect.left>=day.left && rect.right<=day.right
         })`),true)
-        console.log('Miniaturas reales de película y serie dentro de la casilla verificadas')
+        assert.match(await run('document.querySelector(".viewings>*:nth-child(2) small").textContent'),/^Temporada 1, capítulo 9 · Parcial/)
+      console.log('Miniaturas reales de película y serie dentro de la casilla verificadas')
       }
       console.log('Interfaz, importación, portadas, reproducción y subtítulos verificadas')
       clearTimeout(timeout)

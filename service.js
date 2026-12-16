@@ -89,7 +89,7 @@ export async function respond({url,method,headers,body},chooseFolder){
       return json({roots,metadata:await tmdb.restore(library.files),errors:library.errors,items:Array.from(library.files.values(),({file,art,subtitles,...item})=>({...item,hasCover:!!art||item.format==='EPUB'}))})
     }
     let file
-    if(['/','/app.js','/theme.js','/watched.js','/calendar.js','/frames.js','/subtitles.js','/style.css','/cinema.svg','/tmdb.svg','/tmdb.js'].includes(p)){
+    if(['/','/app.js','/theme.js','/watched.js','/calendar.js','/selection.js','/frames.js','/subtitles.js','/style.css','/cinema.svg','/tmdb.svg','/tmdb.js'].includes(p)){
       const name=p==='/'?'/index.html':p
       const bytes=await fs.readFile(new URL('./public'+name,import.meta.url))
       return new Response(method==='HEAD'?null:bytes,{headers:{
