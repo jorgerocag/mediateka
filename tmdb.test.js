@@ -61,11 +61,17 @@ test('Películas con clave v3, título original y año, sin asignar resultados a
       ]})
     }
     assert.equal(url.pathname,'/3/movie/2')
-    return Response.json({title:'Duna',runtime:155,vote_count:20,vote_average:8.24,genres:[{name:'Aventura'}]})
+    assert.equal(url.searchParams.get('append_to_response'),'images')
+    return Response.json({title:'Duna',runtime:155,vote_count:20,vote_average:8.24,genres:[{name:'Aventura'}],
+      backdrop_path:'/principal.jpg',images:{backdrops:[
+        {width:1920,height:1080,iso_639_1:'es',file_path:'/con-texto.jpg'},
+        {width:1920,height:1080,iso_639_1:null,file_path:'/paisaje.jpg'}
+      ]}})
   })
   const info=await lookupTMDB(key,{title:'Dune',year:'2021'})
   assert.equal(info.runtime,155)
   assert.equal(info.rating,'8.2')
+  assert.equal(info.backdrop,'/paisaje.jpg')
   assert.deepEqual(info.genres,['Aventura'])
   assert.equal(await lookupTMDB(key,{title:'Luna',year:'2021'}),null)
 })
@@ -129,6 +135,17 @@ test('Recupera fichas caducadas de la caché anterior sin consultar TMDB',async 
   const files=new Map([['1',{series:true,title:'Serie',year:''}]])
   assert.deepEqual(await tmdbService(dir).restore(files),[[key,info]])
   await fs.unlink(old)
+  assert.deepEqual(await tmdbService(dir).restore(files),[[key,info]])
+  const calls=[]
+  t.mock.method(globalThis,'fetch',async url=>{
+    calls.push(url.pathname||url)
+    if(url.pathname)return Response.json({name:'Serie',backdrop_path:'/serie.jpg'})
+    return new Response('imagen',{headers:{'Content-Type':'image/jpeg'}})
+  })
+  const image=await tmdbService(dir).backdrop(files.get('1'))
+  assert.equal(await fs.readFile(image,'utf8'),'imagen')
+  assert.equal(await tmdbService(dir).backdrop(files.get('1')),image)
+  assert.deepEqual(calls,['/3/tv/45','https://image.tmdb.org/t/p/w1280/serie.jpg'])
   assert.deepEqual(await tmdbService(dir).restore(files),[[key,info]])
 })
 

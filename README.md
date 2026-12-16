@@ -2,6 +2,28 @@
 
 Cada película, serie o libro se abre en una página propia. Usa **Volver a la biblioteca**, la tecla **Esc** o el botón Atrás del navegador para regresar a la misma sección y búsqueda. Cambiar de episodio mantiene la página de la serie.
 
+En **Configuración → Tema**, elige **Claro**, **Oscuro** o **Sistema**. Por defecto, Mediateka sigue el tema del dispositivo. La elección se guarda en el perfil local de la aplicación o del navegador.
+
+En las fichas de películas y series, pulsa **Reproducir** para abrir el reproductor. Si dejaste el vídeo a medias, puedes **Continuar** o volver a verlo **Desde el inicio**. En una serie, el tiempo restante corresponde al episodio seleccionado.
+
+La cabecera usa una imagen panorámica de TMDB independiente del póster. Se descarga al abrir la ficha y se guarda en el equipo. Si no está disponible, Mediateka intenta extraer un fotograma del vídeo. Si tampoco puede obtenerlo, muestra un fondo degradado.
+
+## Estados de la biblioteca
+
+Pasa el ratón sobre una carátula o enfócala con el teclado para mostrar los tres controles. En pantallas táctiles están siempre visibles.
+
+- **Sin marcar** (guion) es el estado inicial. Quita la marca y deja la carátula sin etiqueta.
+- **Pendiente** (reloj) indica que quieres verlo o leerlo próximamente.
+- **Vista** o **Leído** (ojo) indica que ya has terminado. Al finalizar la reproducción, el vídeo se marca como visto automáticamente.
+
+En una serie, el control de la carátula cambia todos los episodios disponibles. En la ficha puedes cambiar una temporada completa o un capítulo individual. Los episodios nuevos empiezan sin marcar. **En curso** indica que has visto parte de la serie.
+
+Los estados se guardan por archivo en el perfil local de la app o del navegador. Se conservan las marcas anteriores de visto. Antes, los contenidos sin ver aparecían como pendientes por defecto. Ahora empiezan sin marcar.
+
+Haz clic derecho en una tarjeta con progreso guardado y elige **Borrar progreso** para volver a empezar. En las series puedes borrar el progreso del episodio indicado o, si hay varios con progreso, el de toda la serie. Se conservan las marcas de visto y pendiente.
+
+Los vídeos vistos dejan de aparecer en **Seguir viendo**. Al abrir una serie se prioriza el último episodio sin terminar con progreso guardado. Después se elige el primer pendiente y, si no hay pendientes, el primero sin marcar.
+
 ## App de escritorio
 
 - **macOS** — Abre el DMG de Apple Silicon (arm64) o Intel (x64) y arrastra Mediateka a Aplicaciones. La compilación local tiene firma ad hoc y carece de notarización de Apple.
@@ -29,9 +51,15 @@ En **Añadir carpeta**, navega por las subcarpetas o escribe una ruta absoluta, 
 - Episodio de ejemplo — `Órbita S01E03 El viaje.mp4` o `Órbita 1x03.mp4`
 - Para series sin numeración reconocible, selecciona Series y organiza los archivos por serie y temporada.
 - Usa una imagen con el mismo nombre que el vídeo, o poster.jpg en su carpeta. Si falta la carátula, el servidor intenta extraer un fotograma con FFmpeg. Si no puede, lo intenta el navegador.
-- El navegador reproduce el archivo original. MP4 con H.264 y AAC suele funcionar bien. No se realiza transcodificación.
+- MP4 con H.264 y AAC suele funcionar bien. Para los MKV, consulta la sección siguiente.
 
 Las rutas y miniaturas se guardan en la carpeta personal, en .mediateka. La lista y el progreso pertenecen al perfil del navegador. Solo escucha en la interfaz local. Usa carpetas de confianza. Ejecuta `npm test` para las pruebas.
+
+## Sonido en MKV
+
+En la app de escritorio y el servidor, Mediateka usa FFprobe para comprobar la pista de audio predeterminada o, si no hay una marcada, la primera. Si es AAC, MP3, Opus, Vorbis o FLAC, reproduce el original. Para otros códecs, como AC-3, E-AC-3 o DTS, FFmpeg prepara una copia temporal con audio AAC estéreo y conserva el vídeo sin recodificarlo. Ambos programas deben estar instalados en el equipo.
+
+La preparación puede tardar varios minutos y requiere espacio libre similar al tamaño de la película. Puedes pulsar **Reproducir original** para omitirla. Al salir de la ficha se cancela la preparación o se elimina la copia. El archivo original permanece intacto. En **Mediateka.html** el sonido depende de los códecs del navegador.
 
 ## Libros
 

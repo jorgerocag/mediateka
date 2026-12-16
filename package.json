@@ -30,6 +30,7 @@
     "files": [
       "desktop.js",
       "service.js",
+      "playback.js",
       "tmdb.js",
       "library.js",
       "describe.js",

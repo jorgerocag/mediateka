@@ -33,9 +33,11 @@ export function describe(file, type) {
   const year = base.match(/[(\[]?((?:19|20)\d{2})[)\]]?$/)
   const series = type==='series' || (type==='auto' && !!ep)
   let folder = parts.pop() || ''
-  if (/^(season|temporada|s)\s*\d+$/i.test(folder)) folder=parts.pop() || ''
+  const seasonFolder=/^(?:season|temporada|s)\s*(\d+)$/i.exec(folder)
+  if(seasonFolder)folder=parts.pop() || ''
+  const season=Number(ep?.[1]||ep?.[3]||seasonFolder?.[1]||0)
   const title = (series && !ep ? folder : clean(base.slice(0,year?.index)) || (series && folder) || base) || name
-  return {title,year:year?.[1]||'',series,episode:series && ep ? 'T'+Number(ep[1]||ep[3])+' · E'+Number(ep[2]||ep[4])+' '+clean(name.slice(ep.index+ep[0].length)).replace(/^[- ]+/,'') : name,season:Number(ep?.[1]||ep?.[3]||0),number:Number(ep?.[2]||ep?.[4]||0)}
+  return {title,year:year?.[1]||'',series,episode:series && ep ? 'T'+Number(ep[1]||ep[3])+' · E'+Number(ep[2]||ep[4])+' '+clean(name.slice(ep.index+ep[0].length)).replace(/^[- ]+/,'') : name,season,special:series&&season===0&&!!(ep||seasonFolder),number:Number(ep?.[2]||ep?.[4]||0)}
 }
 
 

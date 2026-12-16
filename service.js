@@ -9,6 +9,7 @@ import {inflateRaw} from 'node:zlib'
 import {epubCover} from './epub.js'
 import {subtitleResponse} from './subtitles.js'
 import {tmdbService} from './tmdb.js'
+import {prepareAudio,preparedFile} from './playback.js'
 import {scan} from './library.js'
 
 const run=promisify(execFile)
@@ -88,7 +89,7 @@ export async function respond({url,method,headers,body},chooseFolder){
       return json({roots,metadata:await tmdb.restore(library.files),errors:library.errors,items:Array.from(library.files.values(),({file,art,subtitles,...item})=>({...item,hasCover:!!art||item.format==='EPUB'}))})
     }
     let file
-    if(['/','/app.js','/frames.js','/subtitles.js','/style.css','/cinema.svg','/tmdb.svg','/tmdb.js'].includes(p)){
+    if(['/','/app.js','/theme.js','/watched.js','/frames.js','/subtitles.js','/style.css','/cinema.svg','/tmdb.svg','/tmdb.js'].includes(p)){
       const name=p==='/'?'/index.html':p
       const bytes=await fs.readFile(new URL('./public'+name,import.meta.url))
       return new Response(method==='HEAD'?null:bytes,{headers:{
@@ -98,10 +99,18 @@ export async function respond({url,method,headers,body},chooseFolder){
       }})
     }else{
       const item=library.files.get(q.get('id'))
+      if(p==='/audio'&&item?.format==='MKV'){
+        if(headers.get('x-mediateka')!=='1')return fail(403)
+        return await prepareAudio(item,q.get('session'),method)
+      }
+      if(p==='/play'&&item&&q.has('session')){
+        file=preparedFile(item,q.get('session'))
+        if(!file)return fail(404)
+      }
       if(p==='/subtitles'&&item&&!item.book)return await subtitleResponse(item,q)
-      if(!item||!['/play','/cover','/poster'].includes(p)) return fail(404)
-      if(p==='/poster'){
-        file=await tmdb.poster(item)
+      if(!item||!['/play','/cover','/poster','/backdrop'].includes(p)) return fail(404)
+      if(p==='/poster'||p==='/backdrop'){
+        file=await (p==='/poster'?tmdb.poster(item):tmdb.backdrop(item))
         if(!file)return fail(404)
       }else if(item.book){
         if(p==='/play')return fail(404)

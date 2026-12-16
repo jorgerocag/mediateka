@@ -41,13 +41,17 @@ async function tmdbDetails(credential,series,match){
   const date=r=>series?r.first_air_date:r.release_date
   const name=r=>series?r.name:r.title
   const original=r=>series?r.original_name:r.original_title
-  const info=await tmdbRequest(credential,type+'/'+match.id)
+  const info=await tmdbRequest(credential,type+'/'+match.id,{
+    append_to_response:'images',include_image_language:'null'
+  })
   if(info.adult)return null
+  const backdrop=info.images?.backdrops?.find(image=>!image.iso_639_1&&image.width>=1280&&image.width>image.height)
   return {
     id:match.id,title:name(info)||match.title,original:original(info),
     year:date(info)?.slice(0,4),overview:info.overview||match.overview,
     genres:info.genres?.map(g=>g.name),rating:info.vote_count?info.vote_average.toFixed(1):null,
     runtime:series?null:info.runtime,seasons:series?info.number_of_seasons:null,
-    poster:info.poster_path||match.poster
+    poster:info.poster_path||match.poster,
+    backdrop:backdrop?.file_path||info.backdrop_path||null
   }
 }

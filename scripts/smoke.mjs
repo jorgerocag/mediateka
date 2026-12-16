@@ -6,13 +6,17 @@ import {execFileSync} from 'node:child_process'
 import assert from 'node:assert/strict'
 const testTMDB=process.argv.includes('--tmdb')
 if(testTMDB)globalThis.fetch=async url=>{
+  if(url==='https://image.tmdb.org/t/p/w1280/mar.png'){
+    const image=execFileSync('ffmpeg',['-loglevel','error','-f','lavfi','-i','color=c=blue:s=640x360','-frames:v','1','-f','image2pipe','-vcodec','png','-'])
+    return new Response(image,{headers:{'Content-Type':'image/png'}})
+  }
   if(url.pathname==='/3/configuration')return Response.json({})
   if(url.pathname==='/3/search/movie')return Response.json({results:[]})
   if(url.pathname==='/3/search/tv')return Response.json({results:[
     {id:8,name:'Otra serie'},{id:7,name:'Serie localizada',first_air_date:'2020-03-04'}
   ]})
   assert.equal(url.pathname,'/3/tv/7')
-  return Response.json({name:'Serie localizada',overview:'Sinopsis de prueba',number_of_seasons:3})
+  return Response.json({name:'Serie localizada',overview:'Sinopsis de prueba',number_of_seasons:3,backdrop_path:'/mar.png'})
 }
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'mediateka-smoke-'))
 app.setPath('userData',dir)
@@ -25,7 +29,10 @@ const source=path.join(dir,'source.srt')
 fs.writeFileSync(source,srt+'Integrados')
 fs.writeFileSync(path.join(media,'Serie S01E01.es.srt'),srt+'Español')
 execFileSync('ffmpeg',['-loglevel','error','-f','lavfi','-i','color=c=red:s=320x180:d=5','-i',source,'-c:s','mov_text','-metadata:s:s:0','language=spa',path.join(media,'Serie S01E01.mp4')])
-fs.copyFileSync(path.join(media,'Serie S01E01.mp4'),path.join(media,'Película.mp4'))
+execFileSync('ffmpeg',['-loglevel','error','-i',path.join(media,'Serie S01E01.mp4'),'-f','lavfi','-i','sine=duration=5','-c:v','copy','-c:a','ac3','-sn',path.join(media,'Película.mkv')])
+for(const name of ['Serie S01E02','Serie S02E01']){
+  fs.copyFileSync(path.join(media,'Serie S01E01.mp4'),path.join(media,name+'.mp4'))
+}
 dialog.showOpenDialog=async()=>({filePaths:[media]})
 dialog.showErrorBox=(title,error)=>{console.error(title,error);app.exit(1)}
 const timeout=setTimeout(()=>{console.error('Tiempo agotado');app.exit(1)},30000)
@@ -43,6 +50,25 @@ app.on('browser-window-created',(_,win)=>{
         throw Error(expression+' '+await run('document.body.innerText'))
       }
       await waitFor('!!document.querySelector("#hero button")')
+      const setTheme=value=>run(`{
+        const select=document.querySelector('#theme')
+        select.value='${value}'
+        select.dispatchEvent(new Event('change'))
+        getComputedStyle(document.body).backgroundColor
+      }`)
+      await run('document.querySelector("#settings").click()')
+      assert.equal(await setTheme('light'),'rgb(255, 255, 255)')
+      const dark=await setTheme('dark')
+      assert.equal(dark,'rgb(18, 20, 25)')
+      await new Promise(resolve=>{
+        web.once('did-finish-load',resolve)
+        web.reload()
+      })
+      await waitFor('!!document.querySelector("#hero button")')
+      assert.equal(await run('document.querySelector("#theme").value'),'dark')
+      assert.equal(await run('getComputedStyle(document.body).backgroundColor'),dark)
+      await setTheme('system')
+      assert.equal(await run('getComputedStyle(document.documentElement).colorScheme'),'light dark')
       await run('document.querySelector("#hero button").click(); document.querySelector("#add").click()')
       await waitFor('document.querySelectorAll(".card").length===3')
       await waitFor('[...document.querySelectorAll(".card img")].filter(i=>i.naturalWidth).length===3')
@@ -53,6 +79,8 @@ app.on('browser-window-created',(_,win)=>{
         document.querySelector('.card').click()`)
       await waitFor('document.querySelector("#info .book img")?.naturalWidth>0')
       assert.equal(await run('document.querySelector("#library").hidden && !document.querySelector("dialog[open]")'),true)
+      await run('document.querySelector(".overall button:last-child").click()')
+      assert.equal(await run('document.querySelector(".overall [aria-pressed=true]").textContent'),'Leído')
       await run('document.querySelector("#back").click()')
       await waitFor('document.querySelector("#detail").hidden')
       assert.equal(await run('document.querySelector("input[type=search]").value'),'Libr')
@@ -61,13 +89,63 @@ app.on('browser-window-created',(_,win)=>{
       await waitFor('document.querySelector("#title")?.textContent==="Libro"')
       await run('document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape"}))')
       await waitFor('document.querySelector("#detail").hidden')
-      await run('document.querySelector("nav button:nth-child(2)").click();document.querySelector(".card").click()')
+      for(const section of ['library','detail']){
+        if(section==='detail')await run('document.querySelector(".card").click()')
+        await run('document.querySelector("#'+section+' .logo").click()')
+        await waitFor('document.querySelector("#detail").hidden && document.querySelector("nav .active").textContent==="Inicio" && !document.querySelector("input[type=search]").value && !location.hash')
+      }
+      console.log('Vuelta a Inicio desde ambos logos verificada')
+      await run('document.querySelector("nav button:nth-child(2)").click()')
+      const mouse=async(selector,type,button='left')=>{
+        const point=await run(`(()=>{const r=document.querySelector('${selector}').getBoundingClientRect();return {x:Math.round(r.left+r.width/2),y:Math.round(r.top+r.height/2)}})()`)
+        web.sendInputEvent({type,...point,button,clickCount:1})
+      }
+      await mouse('.poster','mouseMove')
+      await waitFor('getComputedStyle(document.querySelector(".quick-actions")).opacity==="1"')
+      for(const value of ['pending','seen','none']){
+        const selector='.quick-actions [data-state='+value+']'
+        await mouse(selector,'mouseMove')
+        await mouse(selector,'mouseDown')
+        await mouse(selector,'mouseUp')
+        await waitFor(`document.querySelector('${selector}').getAttribute('aria-pressed')==='true'`)
+        assert.equal(await run('document.querySelector("#detail").hidden'),true)
+      }
+      assert.equal(await run('document.querySelector(".watch-badge")===null'),true)
+      console.log('Tres estados verificados desde la carátula')
+      await run('document.querySelector(".card").click()')
       await waitFor('document.querySelector("#info video")?.duration>4')
       assert.equal(await run('document.querySelector("#title").textContent'),'Película')
+      await waitFor('document.querySelector("video").src.includes("session=")')
+      await waitFor('document.querySelector(".scenery img.ready")?.naturalWidth>0')
+      await web.executeJavaScript('document.querySelector(".start").click()',true)
+      await waitFor('document.querySelector("video").webkitAudioDecodedByteCount>0')
+      console.log('Audio MKV AC-3 convertido y decodificado')
+      await web.executeJavaScript('document.querySelector("video").currentTime=4.8; document.querySelector("video").play()',true)
+      await waitFor('document.querySelector(".overall [aria-pressed=true]")?.textContent==="Vista"')
+      await run('document.querySelector(".overall [data-state=pending]").click()')
+      assert.equal(await run('document.querySelector(".overall [aria-pressed=true]").textContent'),'Pendiente')
       await run('history.back()')
       await waitFor('document.querySelector("#detail").hidden && !document.querySelector("video")')
       await run('document.querySelector("nav button:nth-child(3)").click()')
       console.log('Páginas de libro y película, búsqueda y navegación verificadas')
+      await run('document.querySelector(".card").click()')
+      assert.equal(await run('document.querySelectorAll(".season").length'),2)
+      const counts=()=>run('[...document.querySelectorAll(".watch-controls small")].map(s=>s.textContent)')
+      await run(`{
+        const control=document.querySelector(".episode-state")
+        control.value='seen'
+        control.dispatchEvent(new Event('change'))
+      }`)
+      assert.deepEqual(await counts(),['1 de 3 vistos','1 de 2 vistos','0 de 1 vistos'])
+      await run('document.querySelector(".season button:last-child").click()')
+      assert.deepEqual(await counts(),['2 de 3 vistos','2 de 2 vistos','0 de 1 vistos'])
+      await run('document.querySelector(".overall button:last-child").click()')
+      assert.deepEqual(await counts(),['3 de 3 vistos','2 de 2 vistos','1 de 1 vistos'])
+      await run('document.querySelector(".season button:first-child").click()')
+      assert.deepEqual(await counts(),['1 de 3 vistos','0 de 2 vistos','1 de 1 vistos'])
+      await run('document.querySelector("#back").click()')
+      await waitFor('document.querySelector("#detail").hidden && document.querySelector(".watch-badge").textContent==="En curso · 1/3"')
+      console.log('Estados de libros, películas, series, temporadas y episodios verificados')
       if(testTMDB){
         await run(`document.querySelector('#settings').click()
           document.querySelector('#credential').value='prueba'
@@ -85,6 +163,7 @@ app.on('browser-window-created',(_,win)=>{
         await waitFor('!document.querySelector("#matcher").open && document.querySelector("#title").textContent==="Serie localizada"')
         assert.equal(await run('document.querySelector("#identify").textContent'),'Cambiar ficha de TMDB')
         console.log('Identificación manual verificada')
+        await waitFor('document.querySelector(".scenery img.ready")?.naturalWidth===640')
         let requests=0
         globalThis.fetch=async()=>{requests++;throw Error('Sin conexión')}
         await new Promise(resolve=>{
@@ -92,13 +171,52 @@ app.on('browser-window-created',(_,win)=>{
           web.reload()
         })
         await waitFor('document.querySelector("#title")?.textContent==="Serie localizada"')
+        await waitFor('document.querySelector(".scenery img.ready")?.naturalWidth===640')
         assert.equal(requests,0)
+        assert.deepEqual(await counts(),['1 de 3 vistos','0 de 2 vistos','1 de 1 vistos'])
         console.log('Ficha recuperada sin conexión')
       }
       if(!testTMDB)await run('document.querySelector(".card").click()')
       await waitFor('document.querySelector("#library").hidden && !!document.querySelector("#info video")')
       if(testTMDB)await waitFor('document.querySelector(".metadata").textContent.includes("Sinopsis de prueba")')
       await waitFor('document.querySelector("video")?.duration>4')
+      const reopen=async()=>{
+        await web.executeJavaScript('document.querySelector(".start")?.click()',true)
+        await waitFor('!document.querySelector(".banner")')
+        await run('document.querySelector("video").pause();document.querySelector("video").currentTime=2')
+        await waitFor('Object.values(JSON.parse(localStorage.progress||"{}")).some(p=>p.time===2)')
+        await run('document.querySelector("#back").click()')
+        await waitFor('document.querySelector("#detail").hidden')
+        await run('document.querySelector(".card").click()')
+        await waitFor('document.querySelector(".start")?.textContent==="Continuar" && document.querySelector("video").currentTime===2')
+      }
+      await reopen()
+      await run('document.querySelector("#back").click()')
+      await waitFor('document.querySelector(".card .poster-progress")')
+      await mouse('.card .poster','mouseDown','right')
+      await mouse('.card .poster','mouseUp','right')
+      await waitFor('document.querySelector("#progress-menu:popover-open button")?.textContent.includes("Borrar progreso")')
+      await mouse('#progress-menu button','mouseDown')
+      await mouse('#progress-menu button','mouseUp')
+      await waitFor('!document.querySelector("#progress-menu:popover-open")')
+      assert.equal(await run('!!document.querySelector(".poster-progress, #progress-menu:popover-open")'),false)
+      assert.equal(await run('Object.keys(JSON.parse(localStorage.progress)).length'),0)
+      await run('document.querySelector(".card").click()')
+      await waitFor('document.querySelector("video")?.duration>4 && document.querySelector("video").currentTime===0')
+      console.log('Borrado de progreso desde la tarjeta verificado')
+      await reopen()
+      await web.executeJavaScript('document.querySelector(".start").click()',true)
+      await waitFor('!document.querySelector(".banner") && !document.querySelector("video").paused')
+      await reopen()
+      await web.executeJavaScript('document.querySelector(".restart").click()',true)
+      await waitFor('document.querySelector("video").currentTime<1 && !document.querySelector("video").paused')
+      await run('document.querySelector("video").pause()')
+      console.log('Cabecera, continuación y reinicio verificados')
+      await web.executeJavaScript('document.querySelector("video").requestFullscreen()',true)
+      await waitFor('document.fullscreenElement===document.querySelector("video") && document.fullscreenElement.clientHeight===innerHeight && document.fullscreenElement.clientWidth===innerWidth')
+      await run('document.exitFullscreen()')
+      await waitFor('!document.fullscreenElement && !document.querySelector("#detail").hidden')
+      console.log('Entrada y salida de pantalla completa verificadas')
       await run('document.querySelector("video").currentTime=3')
       await waitFor('document.querySelector("video").readyState>=2 && !document.querySelector("video").seeking')
       await waitFor('document.querySelector(".subtitles select").options.length>=3')
@@ -138,5 +256,5 @@ app.on('browser-window-created',(_,win)=>{
   })
 })
 app.on('quit',()=>fs.rmSync(dir,{recursive:true,force:true}))
-const output=testTMDB?'dist/tmdb':'dist'
+const output=process.env.MEDIATEKABUILD||(testTMDB?'dist/tmdb':'dist')
 await import(process.argv.includes('--packaged')?`../${output}/mac-arm64/Mediateka.app/Contents/Resources/app.asar/desktop.js`:'../desktop.js')

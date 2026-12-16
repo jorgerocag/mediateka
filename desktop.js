@@ -36,7 +36,10 @@ async function chooseFolder(){
 async function start(){
   await app.whenReady()
   const {respond}=await import('./service.js')
-  session.defaultSession.setPermissionRequestHandler((_contents,_permission,callback)=>callback(false))
+  session.defaultSession.setPermissionRequestHandler((contents,permission,callback,details)=>{
+    callback(permission==='fullscreen' && contents===main?.webContents &&
+      details.isMainFrame && details.requestingUrl.startsWith(home))
+  })
   protocol.handle('mediateka',request=>{
     if(!request.url.startsWith(home))return new Response(null,{status:403})
     return respond(request,chooseFolder)

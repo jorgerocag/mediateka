@@ -59,13 +59,13 @@ export function tmdbService(data){
   }
 
   const downloads=new Map()
-  async function posterFile(poster){
+  async function imageFile(poster,size='w500'){
     if(!/^\/[a-zA-Z0-9_-]+\.(jpg|png|webp)$/.test(poster))return
-    const dest=path.join(directory,hash(poster)+path.extname(poster))
+    const dest=path.join(directory,hash(size==='w500'?poster:size+poster)+path.extname(poster))
     if(await fs.stat(dest).catch(()=>null))return dest
     if(!downloads.has(dest)){
       const job=async()=>{
-        const response=await fetch('https://image.tmdb.org/t/p/w500'+poster,{
+        const response=await fetch('https://image.tmdb.org/t/p/'+size+poster,{
           signal:AbortSignal.timeout(10000),redirect:'error'
         })
         if(!response.ok||!/^image\/(jpeg|png|webp)\b/.test(response.headers.get('content-type')))return
@@ -88,12 +88,30 @@ export function tmdbService(data){
   async function poster(item){
     if(!item||item.book||!await fs.stat(file).catch(()=>null))return
     const info=await currentInfo(item)
-    return posterFile(info?.poster)
+    return imageFile(info?.poster)
+  }
+  async function backdrop(item){
+    if(!item||item.book||!await fs.stat(file).catch(()=>null))return
+    const info=await currentInfo(item)
+    if(!info?.id)return
+    let image=info.backdrop
+    // Older matches lack artwork data. Cache by TMDB id without rewriting manual matches.
+    if(image===undefined){
+      const cache=record('backdrop:'+(item.series?'tv:':'movie:')+info.id)
+      const saved=await read(cache)
+      if(saved)image=saved.image
+      else{
+        const credential=await fs.readFile(file,'utf8')
+        image=(await selectTMDB(credential,item.series,info.id)).backdrop
+        await save(cache,JSON.stringify({image}))
+      }
+    }
+    return imageFile(image,'w1280')
   }
   async function persist(key,info){
     await fs.mkdir(directory,{recursive:true})
     await save(record(key),JSON.stringify(info))
-    await posterFile(info.poster).catch(()=>{})
+    await imageFile(info.poster).catch(()=>{})
     return info
   }
   async function lookup(credential,item){
@@ -149,5 +167,5 @@ export function tmdbService(data){
       return fail([401,403,404,429].includes(error.status)?error.status:['EACCES','ENOSPC','EROFS','EPERM'].includes(error.code)?500:502)
     }
   }
-  return {handle,restore,poster}
+  return {handle,restore,poster,backdrop}
 }

@@ -1,3 +1,4 @@
+import {watchList,watchedState,setupWatched} from './watched.js'
 import {lookupTMDB,tmdbRequest,suggestTMDB,selectTMDB} from './tmdb.js'
 import {setupSubtitles} from './subtitles.js'
 import {captureFrame} from './frames.js'
@@ -10,6 +11,7 @@ const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const nav=[...document.querySelectorAll('nav button')],search=$('input[type=search]'), folders=$('#folders'),detail=$('#detail'),content=$('#content')
 let page=0,groups=[],data,progress=JSON.parse(localStorage.progress||'{}'),saved=new Set(JSON.parse(localStorage.saved||'[]'))
+const watched=watchList(localStorage)
 const categories=['movie','tv','book']
 const category=i=>i.book?'book':i.series?'tv':'movie'
 const preferences=$('#preferences'),credential=$('#credential'),feedback=$('#feedback'),sync=$('#sync')
@@ -105,6 +107,12 @@ async function configure(action){
   }catch(error){feedback.textContent=message(error)}
   finally{buttons.forEach(b=>b.disabled=false)}
 }
+const theme=$('#theme')
+theme.value=document.documentElement.style.colorScheme||'system'
+theme.onchange=()=>{
+  document.documentElement.style.colorScheme=theme.value==='system'?'':theme.value
+  localStorage.setItem('theme',theme.value)
+}
 $('#settings').innerHTML=icon('settings')
 $('#settings').onclick=()=>preferences.showModal()
 preferences.onclose=()=>{credential.value=''}
@@ -191,13 +199,15 @@ function showMetadata(i){
   $('#title').textContent=displayTitle(i)
   document.title=displayTitle(i)+' · Mediateka'
   if(!i.book)$('#identify').textContent=!configured?'Configurar TMDB':i.tmdb?'Cambiar ficha de TMDB':'Buscar en TMDB'
-  if(!i.series&&!i.book&&!$('video')?.error)box.previousElementSibling.textContent=label([i])
+  if(!i.series&&!i.book&&!$('video')?.error)$('#info .edition').textContent=label([i])
+  const banner=$('#info .banner')
+  if(banner)updateBanner(banner,i)
   box.replaceChildren()
   const m=i.tmdb
   if(!m)return
   const facts=document.createElement('div')
   facts.className='facts'
-  facts.textContent=[i.series&&m.year,m.genres?.join(', '),m.runtime&&m.runtime+' min',
+  facts.textContent=[!banner&&i.series&&m.year,!banner&&m.genres?.join(', '),!banner&&m.runtime&&m.runtime+' min',
     m.seasons&&m.seasons+(m.seasons===1?' temporada':' temporadas'),m.rating&&'★ '+m.rating+'/10','TMDB'].filter(Boolean).join(' · ')
   box.append(facts)
   if(m.original&&m.original!==m.title){
@@ -317,16 +327,97 @@ async function loadBookCover(container,item){
 }
 function poster(i){
   const src=coverURL(i)
-  const progressBar=i.book?'':'<em style="width:'+(progress[i.id]?.percent||0)+'%"></em>'
+  const percent=Math.min(100,progress[i.id]?.percent||0)
+  const progressBar=!i.book&&!watched.seen(i.id)&&percent>0
+    ? '<div class="poster-progress" style="--played:'+percent+'%" role="img" aria-label="'+Math.round(percent)+' % visto"></div>'
+    : ''
   return '<div class="poster'+(i.book?' book':'')+'">'+icon(category(i))+(src?'<img loading="lazy" alt="" src="'+src+'">':'')+progressBar+'</div>'
 }
 const key=g=>g[0].series?g[0].title+'|'+g[0].year:g[0].id
-const recent=g=>g.filter(i=>progress[i.id]).sort((a,b)=>progress[b.id].date-progress[a.id].date)[0]
+const recent=g=>g.filter(i=>!watched.seen(i.id)&&progress[i.id]).sort((a,b)=>progress[b.id].date-progress[a.id].date)[0]
 const label=g=>g[0].coverOnly?'Libro':g[0].series?g.length+' episodio'+(g.length===1?'':'s'):[g[0].tmdb?.year||g[0].year,g[0].format].filter(Boolean).join(' · ')
 function go(n){page=n;search.value='';render()}
 nav.forEach((el,n)=>el.onclick=()=>go(n))
 search.oninput=render
 const cards=new Map()
+const preferredItem=g=>recent(g)||g.find(i=>watched.get(i.id)==='pending')||g.find(i=>!watched.seen(i.id))||g[0]
+const progressMenu=$('#progress-menu')
+function closeProgressMenu(){
+  if(progressMenu.matches(':popover-open'))progressMenu.hidePopover()
+}
+window.addEventListener('scroll',closeProgressMenu)
+window.addEventListener('resize',closeProgressMenu)
+function showProgressMenu(event,group,card){
+  const items=group.filter(item=>progress[item.id])
+  if(!items.length)return
+  event.preventDefault()
+  closeProgressMenu()
+  progressMenu.replaceChildren()
+  function action(label,targets){
+    const button=document.createElement('button')
+    button.textContent=label
+    button.onclick=()=>{
+      closeProgressMenu()
+      const next={...progress}
+      for(const item of targets)delete next[item.id]
+      try{localStorage.progress=JSON.stringify(next)}
+      catch{alert('No se pudo borrar el progreso.');return}
+      progress=next
+      render()
+      const matches=cards.get(preferredItem(group))
+      const target=matches?.find(b=>b.resume===card.resume)||matches?.[0]
+      target?.focus({preventScroll:true})
+    }
+    progressMenu.append(button)
+  }
+  const item=items.includes(card.mediaItem)?card.mediaItem:items[0]
+  action(item.series?'Borrar progreso de '+item.episode:'Borrar progreso',[item])
+  if(items.length>1)action('Borrar progreso de toda la serie',items)
+  progressMenu.showPopover()
+  const {clientX:x,clientY:y}=event
+  const {width,height}=progressMenu.getBoundingClientRect()
+  progressMenu.style.left=Math.max(0,Math.min(x,document.documentElement.clientWidth-width))+'px'
+  progressMenu.style.top=Math.max(0,Math.min(y,innerHeight-height))+'px'
+  progressMenu.firstChild.focus({preventScroll:true})
+}
+function quickActions(group,card){
+  const overlay=document.createElement('div')
+  overlay.className='quick-overlay'
+  const bar=document.createElement('div')
+  bar.className='quick-actions'
+  bar.setAttribute('role','group')
+  overlay.append(bar)
+  const actions=[
+    ['none','Sin marcar','M4 12h16'],
+    ['pending','Pendiente','M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20M12 6v6l4 2'],
+    ['seen',group[0].book?'Leído':'Vista','M2 12Q12 -3 22 12Q12 27 2 12ZM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6']
+  ]
+  for(const [value,label,path] of actions){
+    const action=document.createElement('button')
+    action.dataset.state=value
+    action.setAttribute('aria-label',label)
+    action.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="'+path+'"/></svg>'
+    action.onclick=event=>{
+      const previous=preferredItem(group)
+      const wasResuming=!!recent(group)
+      try{watched.mark(group,value)}
+      catch{alert('No se pudo guardar el estado. Comprueba el espacio disponible.');return}
+      if(previous===preferredItem(group)&&wasResuming===!!recent(group)){
+        for(const entry of cards.get(previous)||[])entry.refresh()
+        return
+      }
+      const keyboard=event.detail===0
+      render()
+      if(keyboard){
+        const matches=[...content.querySelectorAll('.card')].filter(b=>b.groupKey===card.groupKey)
+        const target=matches.find(b=>b.resume===card.resume)||matches[0]
+        target?.parentElement.querySelector('[data-state="'+value+'"]').focus()
+      }
+    }
+    bar.append(action)
+  }
+  return overlay
+}
 function shelf(title,list,resume=false){
   if(!list.length)return
   const grid=document.createElement('div')
@@ -334,13 +425,30 @@ function shelf(title,list,resume=false){
   content.insertAdjacentHTML('beforeend','<h2>'+esc(title)+'</h2>')
   content.append(grid)
   for(const g of list){
-    const i=recent(g)||g[0],button=document.createElement('button')
+    const i=preferredItem(g),button=document.createElement('button')
+    const tile=document.createElement('div')
+    tile.className='tile'
+    if(!i.book)tile.oncontextmenu=event=>showProgressMenu(event,g,button)
     button.className='card'
+    const overlay=quickActions(g,button)
+    tile.append(button,overlay)
     if(!cards.has(i))cards.set(i,[])
     cards.get(i).push(button)
     button.refresh=()=>{
       visibleCards.unobserve(button)
       button.innerHTML=poster(i)+'<span>'+esc(displayTitle(i))+'</span><small>'+esc(resume&&i.series?i.episode:label(g))+'</small>'
+      const {label:state,value,count}=watchedState(g,watched)
+      const scope=i.series?'Serie completa':'Estado'
+      overlay.firstChild.setAttribute('aria-label',scope+' · '+displayTitle(i)+' · '+state)
+      for(const action of overlay.firstChild.children){
+        action.setAttribute('aria-pressed',String(action.dataset.state===value))
+      }
+      if(value!=='none'){
+        const badge=document.createElement('small')
+        badge.className='watch-badge'+(value==='seen'?' complete':'')
+        badge.textContent=(value==='seen'?'✓ ':'')+state+(i.series&&count?' · '+count+'/'+g.length:'')
+        button.querySelector('.poster').append(badge)
+      }
       button.mediaItem=i
       const img=button.querySelector('img')
       if(img)img.onerror=()=>{
@@ -362,10 +470,11 @@ function shelf(title,list,resume=false){
       history.replaceState({page,query:search.value,y:scrollY,group:key(g),resume,top:button.getBoundingClientRect().top},'')
       openTitle(g,i)
     }
-    grid.append(button)
+    grid.append(tile)
   }
 }
 function render(){
+  closeProgressMenu()
   if(!data)return
   nav.forEach((el,n)=>el.classList.toggle('active',n===page))
   cards.clear()
@@ -397,16 +506,160 @@ function render(){
   if(data.errors.length)content.insertAdjacentHTML('afterbegin','<p>No se pudo leer '+esc(data.errors.join(', '))+'</p>')
 }
 history.scrollRestoration='manual'
+async function loadMKV(video,item,shouldPlay){
+  const key=crypto.randomUUID()
+  const query='?id='+item.id+'&session='+key
+  const headers={'x-mediateka':'1'}
+  const status=document.createElement('small')
+  status.setAttribute('role','status')
+  status.textContent='Preparando el audio del MKV…'
+  video.after(status)
+  video.controls=false
+  const release=()=>{
+    window.removeEventListener('pagehide',release)
+    video.releaseAudio=null
+    fetch('/audio'+query,{method:'DELETE',headers,keepalive:true}).catch(()=>{})
+  }
+  video.releaseAudio=release
+  window.addEventListener('pagehide',release)
+  const original=()=>{
+    video.controls=true
+    video.src='/play?id='+item.id
+    release()
+    if(shouldPlay())video.play().catch(()=>{})
+  }
+  const skip=document.createElement('button')
+  skip.textContent='Reproducir original'
+  skip.onclick=()=>{
+    status.remove()
+    original()
+  }
+  status.append(' ',skip)
+  const result=await fetch('/audio'+query,{method:'POST',headers}).then(r=>r.json()).catch(()=>({error:'conversion'}))
+  if(!video.releaseAudio)return
+  if(result.error){
+    status.textContent=({
+      tools:'Para adaptar el audio de este MKV, instala FFmpeg y FFprobe.',
+      space:'Falta espacio para preparar el audio. Se reproducirá el original.',
+      conversion:'No se pudo adaptar el audio. Se reproducirá el original.'
+    })[result.error]
+  }else status.remove()
+  if(!result.converted)return original()
+  video.controls=true
+  video.src='/play'+query
+  if(shouldPlay())video.play().catch(()=>{})
+}
+async function browserBackdrop(item,info){
+  const key='backdrop:'+(item.series?'tv:':'movie:')+info.id
+  const saved=await browserRecord(key).catch(()=>null)
+  if(saved)return saved.image
+  let path=info.backdrop
+  if(path===undefined&&sessionKey)path=(await selectTMDB(sessionKey,item.series,info.id)).backdrop
+  if(!/^\/[a-zA-Z0-9_-]+\.(jpg|png|webp)$/.test(path))return
+  const response=await fetch('https://image.tmdb.org/t/p/w1280'+path,{signal:AbortSignal.timeout(10000)})
+  if(!response.ok)return
+  const image=await response.blob()
+  await browserRecord(key,{image}).catch(()=>{})
+  return image
+}
+async function updateBanner(banner,item){
+  const info=item.tmdb
+  const facts=[info?.year||item.year,info?.genres?.slice(0,2).join(' · '),info?.runtime&&info.runtime+' min']
+  banner.querySelector('.edition').textContent=[item.series&&item.episode,...facts].filter(Boolean).join(' · ')||item.format
+  const img=new Image()
+  img.alt=''
+  banner.querySelector('.scenery').replaceChildren(img)
+  const load=async source=>{
+    if(!source||!img.isConnected)return false
+    const url=typeof source==='string'?source:URL.createObjectURL(source)
+    try{
+      img.src=url
+      await img.decode()
+      img.classList.add('ready')
+      return true
+    }finally{if(typeof source!=='string')URL.revokeObjectURL(url)}
+  }
+  if(info?.id&&info.backdrop!==null){
+    try{
+      const source=offline?await browserBackdrop(item,info):'/backdrop?id='+item.id+'&tmdb='+info.id
+      if(await load(source))return
+    }catch{}
+  }
+  if(!img.isConnected)return
+  try{
+    const frame=await (item.frame??=captureFrame(offline?item.url:'/play?id='+item.id))
+    await load(frame)
+  }catch{}
+}
+function setupBanner(info,video,item){
+  const banner=document.createElement('div')
+  banner.className='banner'
+  banner.innerHTML='<div class="scenery"></div><div class="headline"></div>'+
+    '<div class="resume-info" hidden><div class="timeline"></div><div class="times"></div></div>'+
+    '<div class="actions"><button class="start">'+icon('play')+'Reproducir</button><button class="restart" hidden>Desde el inicio</button></div>'
+  const heading=banner.querySelector('.headline')
+  heading.append(...info.querySelectorAll('.kind,#title,.edition'))
+  info.prepend(banner)
+  info.classList.add('preview')
+  const start=banner.querySelector('.start'),restart=banner.querySelector('.restart')
+  const savedProgress=progress[item.id]
+  const resume=savedProgress?.time||0
+  function showPlayer(){
+    if(!banner.isConnected)return
+    info.querySelector('.description').prepend(...heading.children)
+    banner.remove()
+    info.classList.remove('preview')
+    info.querySelector('.edition').textContent=item.series?item.episode:label([item])
+    showMetadata(item)
+    video.focus({preventScroll:true})
+  }
+  function play(fromStart){
+    showPlayer()
+    if(fromStart){
+      delete progress[item.id]
+      localStorage.progress=JSON.stringify(progress)
+      video.currentTime=0
+    }
+    if(video.src)video.play().catch(()=>{})
+  }
+  start.onclick=()=>play(false)
+  restart.onclick=()=>play(true)
+  video.addEventListener('play',showPlayer,{once:true})
+  video.addEventListener('error',showPlayer,{once:true})
+  const durationText=seconds=>{
+    const minutes=Math.floor(seconds/60)
+    return minutes?minutes+' min':Math.floor(seconds)+' s'
+  }
+  function updateTime(duration){
+    const canResume=resume>0&&!watched.seen(item.id)&&Number.isFinite(duration)&&duration>resume
+    start.lastChild.textContent=canResume?'Continuar':'Reproducir'
+    restart.hidden=!canResume
+    banner.querySelector('.resume-info').hidden=!canResume
+    if(!canResume)return
+    banner.querySelector('.timeline').style.setProperty('--played',100*resume/duration+'%')
+    banner.querySelector('.times').innerHTML='<span>'+durationText(resume)+' vistos</span><span>Quedan '+durationText(duration-resume)+'</span>'
+  }
+  updateTime(100*resume/savedProgress?.percent)
+  video.addEventListener('loadedmetadata',()=>updateTime(video.duration),{once:true})
+  const refresh=()=>{
+    if(!banner.isConnected||!resume)return
+    updateTime(video.duration||100*resume/savedProgress.percent)
+    if(video.readyState)video.currentTime=watched.seen(item.id)?0:resume
+  }
+  info.querySelector('#watch').addEventListener('click',refresh)
+  info.querySelector('#watch').addEventListener('change',refresh)
+}
 function stopPlayer(){
   const video=$('#info video')
   if(!video)return
   video.pause()
   video.ontimeupdate?.()
-  video.ontimeupdate=video.onerror=video.onloadedmetadata=null
+  video.onended=video.ontimeupdate=video.onerror=video.onloadedmetadata=null
   video.removeAttribute('src')
   video.load()
+  video.releaseAudio?.()
 }
-function openTitle(g,i,restore=false){
+function openTitle(g,i,restore=false,autoplay=false){
   if(!restore){
     const url=offline?'#ficha':'#ficha/'+i.id
     // Changing episodes stays within the same visit to a series.
@@ -422,9 +675,9 @@ function openTitle(g,i,restore=false){
   const kind=i.book?'Libro':i.series?'Serie':'Película'
   info.innerHTML='<div class="media">'+media+'</div><div class="description">'+
     '<div class="kind">'+kind+'</div><h1 id="title" tabindex="-1"></h1>'+
-    '<p class="edition">'+esc(i.series?i.episode:label(g))+'</p><div class="metadata"></div>'+
-    '<div class="actions"><button id="save"></button></div>'+
-    (i.series?'<section aria-label="Episodios"><h2>Episodios</h2></section>':'')+'</div>'
+    '<p class="edition">'+esc(i.series?i.episode:label(g))+'</p><div class="synopsis"><div class="metadata"></div>'+
+    '<div class="actions"><button id="save"></button></div></div>'+
+    '<div id="watch"></div></div>'
   if(!i.book){
     const identifyButton=document.createElement('button')
     identifyButton.id='identify'
@@ -432,34 +685,36 @@ function openTitle(g,i,restore=false){
     info.querySelector('button').before(identifyButton)
   }
   info.querySelector('.metadata').mediaItem=i
-  showMetadata(i)
   const video=info.querySelector('video'),save=$('#save')
+  if(video&&!autoplay)setupBanner(info,video,i)
+  showMetadata(i)
+  const finish=setupWatched($('#watch'),g,i,watched,ep=>{
+    openTitle(g,ep,false,true)
+  })
   if(i.book){
     if(i.epub)loadBookCover(info,i)
     const img=info.querySelector('img')
     if(img)img.onerror=()=>img.remove()
   }else{
-    video.onloadedmetadata=()=>{if(progress[i.id]) video.currentTime=progress[i.id].time}
-    video.onerror=()=>info.querySelector('p').textContent='No se pudo reproducir este archivo '+i.format+'. Comprueba la ruta y la compatibilidad del navegador con sus códecs.'
+    video.onended=finish
+    video.onloadedmetadata=()=>{if(!watched.seen(i.id)&&progress[i.id]) video.currentTime=progress[i.id].time}
+    video.onerror=()=>info.querySelector('.edition').textContent='No se pudo reproducir este archivo '+i.format+'. Comprueba la ruta y la compatibilidad del navegador con sus códecs.'
     video.ontimeupdate=()=>{
-      if(!Number.isFinite(video.duration)||!video.currentTime)return
+      if(info.classList.contains('preview')||!Number.isFinite(video.duration)||!video.currentTime)return
       if(video.ended||video.duration-video.currentTime<1)delete progress[i.id]
       else progress[i.id]={time:video.currentTime,percent:100*video.currentTime/video.duration,date:Date.now()}
       localStorage.progress=JSON.stringify(progress)
     }
     setupSubtitles(video,i,offline)
-    video.src=offline?i.url:'/play?id='+i.id
+    if(!offline&&i.format==='MKV')loadMKV(video,i,()=>!info.classList.contains('preview'))
+    else{
+      video.src=offline?i.url:'/play?id='+i.id
+      if(autoplay)video.play().catch(()=>{})
+    }
   }
   const update=()=>save.textContent=saved.has(key(g))?'✓ En mi lista':'+ Mi lista'
   save.onclick=()=>{if(saved.has(key(g)))saved.delete(key(g));else saved.add(key(g));localStorage.saved=JSON.stringify([...saved]);update()}
   update()
-  if(i.series) for(const ep of g){
-    const btn=document.createElement('button')
-    if(ep===i)btn.setAttribute('aria-current','true')
-    btn.textContent=(ep===i?'▶ ':'')+ep.episode
-    btn.onclick=()=>{openTitle(g,ep);$('video').play().catch(()=>{})}
-    info.querySelector('section').append(btn)
-  }
   window.scrollTo(0,0)
   $('#title').focus({preventScroll:true})
 }
@@ -491,6 +746,14 @@ function restorePage(){
 window.onpopstate=()=>{
   for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close()
   restorePage()
+}
+for(const logo of document.querySelectorAll('.logo')){
+  logo.onclick=()=>{
+    if(detail.hidden)history.replaceState({},'',location.pathname+location.search)
+    else history.pushState({},'',location.pathname+location.search)
+    restorePage()
+    $('#library .logo').focus({preventScroll:true})
+  }
 }
 $('#back').onclick=()=>{
   if(history.state?.item)history.back()
