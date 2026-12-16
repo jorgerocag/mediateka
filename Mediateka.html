@@ -252,8 +252,46 @@ dialog{padding:22px}
 .quick-actions button:last-child::after{right:0}
 @media(hover:none),(pointer:coarse){.quick-actions{opacity:1;pointer-events:auto}}
 @media(max-width:360px){#watch .choices button{padding:8px 5px;font-size:13px}}
+.month{display:flex;align-items:center;gap:8px;margin:36px 0 24px}
+.month h2{margin:0 auto 0 0;padding:0;border:0}
+.month h2::first-letter,.calendar h3::first-letter{text-transform:uppercase}
+.month button{padding:9px 14px}
+.calendar{display:grid;grid-template-columns:3fr 2fr;gap:4vw}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;align-self:start;text-align:center}
+.days>span{font-size:14px;font-weight:600;color:var(--muted);padding-bottom:8px}
+.days button{border-color:var(--line);height:clamp(86px,8vw,130px);padding:5px 7px;container-type:inline-size;align-items:start;justify-content:start;position:relative}
+.day-count{position:absolute;top:5px;right:5px;background:var(--blue);color:var(--surface);font-size:13px;border-radius:20px;min-width:21px;padding:2px}
+.days button[aria-current]{box-shadow:inset 0 3px var(--blue)}
+.days button[aria-pressed=true]{color:white;background:var(--art);border-color:var(--art)}
+.days button[aria-pressed=true] .day-count{background:white;color:var(--art)}
+.calendar section{border-top:2px solid;min-width:0;max-height:none;overflow:visible;margin:0}
+.calendar h3{margin:16px 0 24px;font-size:clamp(24px,2.4vw,48px)}
+.viewings>*{display:block;width:100%;text-align:left;padding:14px 0;border:0;border-top:1px solid var(--line);overflow-wrap:anywhere;font-weight:600;font-size:20px}
+.viewings small{display:block;color:var(--muted);font-size:14px;margin-top:6px;font-weight:400}
+@media(max-width:800px){
+.calendar{grid-template-columns:1fr;gap:24px}
+.month{flex-wrap:wrap;margin:24px 0 16px}
+.month h2{font-size:28px}
+.month button{padding:8px}
+.days button{padding:4px}
+.days{gap:3px}
+}
+
+.day-posters{position:absolute;inset:30px 4px 5px;display:flex;justify-content:center;align-items:center;gap:3px}
+.thumbnail{height:100%;aspect-ratio:2/3;min-width:0;max-width:100%;display:grid;place-items:center}
+.thumbnail .poster{width:100%;margin:0;background:light-dark(#e4e9f9,#303746);color:var(--blue)}
+.thumbnail .poster>svg{display:block;width:60%;height:auto}
+.more-titles{position:absolute;bottom:0;right:0;padding:2px 4px;background:#101010e8;color:white;font-size:12px}
+@container (max-width:54px){
+  .day-count{font-size:11px;min-width:15px;right:2px;top:6px;padding:1px}
+  .day-posters{inset:29px 2px 4px}
+  .thumbnail+.thumbnail{margin-left:-30%;transform:translateY(3px);outline:1px solid var(--surface)}
+}
+@media(max-width:480px){
+  .days button{font-size:13px;padding:6px 2px;height:76px}
+}
 </style>
-<body><div id="library"><header><button class="logo" aria-label="Mediateka, ir a Inicio"><i aria-hidden="true"></i>Mediateka</button><nav><button>Inicio</button><button>Películas</button><button>Series</button><button>Libros</button><button>Mi lista</button></nav><div class="tools"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 7 7"/></svg><input type="search" placeholder="Buscar títulos" aria-label="Buscar títulos"><button id="manage" title="Gestionar carpetas" aria-label="Gestionar carpetas"></button><button id="settings" title="Configuración" aria-label="Configuración"></button></div></header>
+<body><div id="library"><header><button class="logo" aria-label="Mediateka, ir a Inicio"><i aria-hidden="true"></i>Mediateka</button><nav><button>Inicio</button><button>Películas</button><button>Series</button><button>Libros</button><button>Mi lista</button><button>Calendario</button></nav><div class="tools"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 7 7"/></svg><input type="search" placeholder="Buscar títulos" aria-label="Buscar títulos"><button id="manage" title="Gestionar carpetas" aria-label="Gestionar carpetas"></button><button id="settings" title="Configuración" aria-label="Configuración"></button></div></header>
 <main><div id="hero"></div><div id="content"></div></main></div>
 <div id="progress-menu" popover></div>
 <dialog id="folders"><button class="close" aria-label="Cerrar">×</button><h2>Carpetas de la biblioteca</h2><section id="roots"></section><h3>Añadir carpeta</h3><form><input id="path" aria-label="Ruta de la carpeta" required><button>Ir</button></form><section id="dirs"></section><footer><select aria-label="Contenido"><option value="auto">Detectar tipo</option><option value="movies">Películas</option><option value="series">Series</option><option value="books">Libros</option></select><button class="primary" id="add">Añadir carpeta</button></footer><small id="status"></small></dialog>
@@ -785,6 +823,130 @@ export function setupWatched(container,items,current,watched,play){
   for(const update of refresh)update()
   return ()=>{if(!watched.seen(current.id))mark([current],'seen')}
 }
+export function localDay(date){
+  const pair=n=>String(n).padStart(2,'0')
+  return date.getFullYear()+'-'+pair(date.getMonth()+1)+'-'+pair(date.getDate())
+}
+
+export function monthDays(date){
+  const year=date.getFullYear(),month=date.getMonth()
+  const count=new Date(year,month+1,0).getDate()
+  return Array.from({length:count},(_,i)=>new Date(year,month,i+1))
+}
+
+export function dayEntries(storage,day){
+  try{return JSON.parse(storage['viewings:'+day]||'[]')}
+  catch{return []}
+}
+
+// One entry per file and local day, independent of resume and manual marks.
+export function recordViewing(storage,item,date,finished){
+  const day=localDay(date)
+  const entries=dayEntries(storage,day)
+  const entry=entries.find(e=>e.id===item.id)
+  if(entry){
+    if(!finished||entry.finished)return
+    entry.finished=true
+  }else{
+    const {id,title,episode,series,year}=item
+    entries.push({id,title,episode:series?episode:null,year,finished})
+  }
+  storage['viewings:'+day]=JSON.stringify(entries)
+}
+
+export function dailyPosters(entries,library){
+  const titles=new Map()
+  for(const entry of entries){
+    const match=library.get(entry.id)
+    const item=match?.item||entry
+    const key=item.series||entry.episode?JSON.stringify([item.title,item.year||'']):item.id
+    if(!titles.has(key)||(!titles.get(key).match&&match))titles.set(key,{entry,match})
+  }
+  return [...titles.values()]
+}
+
+export function showCalendar(container,selected,groups,displayTitle,calendarPoster,open){
+  const library=new Map()
+  for(const group of groups)for(const item of group)library.set(item.id,{item,group})
+  container.innerHTML=`
+    <div class="month"><h2 aria-live="polite"></h2>
+      <button aria-label="Mes anterior">←</button><button>Hoy</button><button aria-label="Mes siguiente">→</button>
+    </div>
+    <div class="calendar">
+      <div class="days"></div>
+      <section aria-live="polite"><h3></h3><div class="viewings"></div></section>
+    </div>`
+  const days=container.querySelector('.days')
+  const list=container.querySelector('.viewings')
+  const [prev,today,next]=container.querySelectorAll('.month button')
+  prev.onclick=()=>draw(new Date(selected.getFullYear(),selected.getMonth()-1,1))
+  next.onclick=()=>draw(new Date(selected.getFullYear(),selected.getMonth()+1,1))
+  today.onclick=()=>draw(new Date())
+  function select(date){
+    selected=date
+    for(const button of days.querySelectorAll('button')){
+      button.setAttribute('aria-pressed',String(button.dataset.day===localDay(date)))
+    }
+    container.querySelector('h3').textContent=date.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})
+    list.replaceChildren()
+    const entries=dayEntries(localStorage,localDay(date))
+    if(!entries.length)list.textContent='Sin visionados este día.'
+    for(const entry of entries){
+      const match=library.get(entry.id)
+      const row=document.createElement(match?'button':'div')
+      const status=document.createElement('small')
+      row.textContent=match?displayTitle(match.item):entry.title
+      status.textContent=[entry.episode||'Película',entry.year,entry.finished?'Finalizado':'Parcial',!match&&'Fuera de la biblioteca'].filter(Boolean).join(' · ')
+      row.append(status)
+      if(match)row.onclick=()=>open(match.group,match.item,selected)
+      list.append(row)
+    }
+  }
+  function draw(date){
+    container.querySelector('h2').textContent=date.toLocaleDateString('es-ES',{month:'long',year:'numeric'})
+    days.replaceChildren()
+    for(const name of ['L','M','X','J','V','S','D']){
+      const label=document.createElement('span')
+      label.textContent=name
+      days.append(label)
+    }
+    const now=localDay(new Date())
+    for(const day of monthDays(date)){
+      const button=document.createElement('button')
+      const key=localDay(day),entries=dayEntries(localStorage,key),count=entries.length
+      button.dataset.day=key
+      button.textContent=day.getDate()
+      if(day.getDate()===1)button.style.gridColumnStart=(day.getDay()||7)
+      if(key===now)button.setAttribute('aria-current','date')
+      button.setAttribute('aria-label',day.toLocaleDateString('es-ES',{dateStyle:'long'})+', '+count+' visionado'+(count===1?'':'s'))
+      if(count){
+        const badge=document.createElement('span')
+        badge.className='day-count'
+        badge.textContent=count
+        const strip=document.createElement('span')
+        strip.className='day-posters'
+        strip.setAttribute('aria-hidden','true')
+        const posters=dailyPosters(entries,library)
+        const titles=posters.map(({entry,match})=>match?displayTitle(match.item):entry.title)
+        button.title=titles.join(' · ')
+        button.setAttribute('aria-label',button.getAttribute('aria-label')+', '+button.title)
+        for(const {entry,match} of posters.slice(0,2))strip.append(calendarPoster(entry,match))
+        if(posters.length>2){
+          const more=document.createElement('span')
+          more.className='more-titles'
+          more.textContent='+'+(posters.length-2)
+          strip.append(more)
+        }
+        button.append(badge,strip)
+      }
+      button.onclick=()=>select(day)
+      days.append(button)
+    }
+    select(date)
+  }
+  draw(selected)
+}
+
 
 
 
@@ -1112,10 +1274,39 @@ async function loadBookCover(container,item){
     poster.append(img)
   }
 }
-function poster(i){
+function bindPoster(button,i){
+  button.mediaItem=i
+  const img=button.querySelector('img')
+  if(img)img.onerror=()=>{
+    if(!img.isConnected)return
+    if(remotePoster(i)){
+      i.posterFailed=true
+      const local=coverURL(i)
+      if(local){img.src=local;return}
+    }
+    img.remove()
+    if(!i.book&&!i.hasCover&&!i.cover)visibleCards.observe(button)
+  }
+  if(i.epub||(!i.book&&!img))visibleCards.observe(button)
+}
+
+function calendarPoster(entry,match){
+  const tile=document.createElement('span')
+  tile.className='thumbnail'
+  if(match){
+    const item=match.group.find(i=>i.hasCover||remotePoster(i))||match.item
+    tile.innerHTML=poster(item,false)
+    bindPoster(tile,item)
+  }else{
+    tile.innerHTML='<div class="poster">'+icon(entry.episode?'tv':'movie')+'</div>'
+  }
+  return tile
+}
+
+function poster(i,showProgress=true){
   const src=coverURL(i)
   const percent=Math.min(100,progress[i.id]?.percent||0)
-  const progressBar=!i.book&&!watched.seen(i.id)&&percent>0
+  const progressBar=showProgress&&!i.book&&!watched.seen(i.id)&&percent>0
     ? '<div class="poster-progress" style="--played:'+percent+'%" role="img" aria-label="'+Math.round(percent)+' % visto"></div>'
     : ''
   return '<div class="poster'+(i.book?' book':'')+'">'+icon(category(i))+(src?'<img loading="lazy" alt="" src="'+src+'">':'')+progressBar+'</div>'
@@ -1123,7 +1314,13 @@ function poster(i){
 const key=g=>g[0].series?g[0].title+'|'+g[0].year:g[0].id
 const recent=g=>g.filter(i=>!watched.seen(i.id)&&progress[i.id]).sort((a,b)=>progress[b.id].date-progress[a.id].date)[0]
 const label=g=>g[0].coverOnly?'Libro':g[0].series?g.length+' episodio'+(g.length===1?'':'s'):[g[0].tmdb?.year||g[0].year,g[0].format].filter(Boolean).join(' · ')
-function go(n){page=n;search.value='';render()}
+let calendarDate=new Date()
+function go(n){
+  if(n===5)calendarDate=new Date()
+  page=n
+  search.value=''
+  render()
+}
 nav.forEach((el,n)=>el.onclick=()=>go(n))
 search.oninput=render
 const cards=new Map()
@@ -1236,19 +1433,7 @@ function shelf(title,list,resume=false){
         badge.textContent=(value==='seen'?'✓ ':'')+state+(i.series&&count?' · '+count+'/'+g.length:'')
         button.querySelector('.poster').append(badge)
       }
-      button.mediaItem=i
-      const img=button.querySelector('img')
-      if(img)img.onerror=()=>{
-        if(!img.isConnected)return
-        if(remotePoster(i)){
-          i.posterFailed=true
-          const local=coverURL(i)
-          if(local){img.src=local;return}
-        }
-        img.remove()
-        if(!i.book&&!i.hasCover&&!i.cover)visibleCards.observe(button)
-      }
-      if(i.epub||(!i.book&&!img))visibleCards.observe(button)
+      bindPoster(button,i)
     }
     button.refresh()
     button.groupKey=key(g)
@@ -1274,6 +1459,12 @@ function render(){
     hero.querySelector('button').onclick=manage
     content.innerHTML='<h2>Biblioteca</h2><div class="summary">'+categories.map((kind,n)=>'<button>'+icon(kind)+'<span>'+nav[n+1].textContent+'<small>00</small></span>'+icon('arrow')+'</button>').join('')+'</div>'
     content.querySelectorAll('button').forEach((el,n)=>el.onclick=()=>go(n+1))
+  }else if(page===5&&!query){
+    showCalendar(content,calendarDate,groups,displayTitle,calendarPoster,(group,item,date)=>{
+      calendarDate=date
+      history.replaceState({page,y:scrollY,calendarDate},'')
+      openTitle(group,item)
+    })
   }else if(query||page){
     const list=groups.filter(g=>query?[g[0].title,g[0].tmdb?.title,g[0].tmdb?.original].some(t=>t?.toLowerCase().includes(query)):page===4?saved.has(key(g)):category(g[0])===categories[page-1])
     shelf(query?'Resultados':nav[page].textContent,list)
@@ -1483,11 +1674,21 @@ function openTitle(g,i,restore=false,autoplay=false){
     const img=info.querySelector('img')
     if(img)img.onerror=()=>img.remove()
   }else{
-    video.onended=finish
+    let loggedDay
+    function logPlayback(finished){
+      if(!video.played.length)return
+      const now=new Date(),day=localDay(now)
+      if(!finished&&loggedDay===day)return
+      loggedDay=day
+      try{recordViewing(localStorage,i,now,finished)}
+      catch{info.querySelector('.edition').textContent='No se pudo guardar el visionado en el calendario.'}
+    }
+    video.onended=()=>{logPlayback(true);finish()}
     video.onloadedmetadata=()=>{if(!watched.seen(i.id)&&progress[i.id]) video.currentTime=progress[i.id].time}
     video.onerror=()=>info.querySelector('.edition').textContent='No se pudo reproducir este archivo '+i.format+'. Comprueba la ruta y la compatibilidad del navegador con sus códecs.'
     video.ontimeupdate=()=>{
       if(info.classList.contains('preview')||!Number.isFinite(video.duration)||!video.currentTime)return
+      if(!video.paused&&!video.seeking)logPlayback(false)
       if(video.ended||video.duration-video.currentTime<1)delete progress[i.id]
       else progress[i.id]={time:video.currentTime,percent:100*video.currentTime/video.duration,date:Date.now()}
       localStorage.progress=JSON.stringify(progress)
@@ -1521,6 +1722,7 @@ function restorePage(){
   detail.hidden=true
   $('#library').hidden=false
   document.title='Mediateka'
+  calendarDate=state.calendarDate||new Date()
   page=state.page??0
   search.value=state.query||''
   render()

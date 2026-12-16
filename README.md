@@ -8,6 +8,12 @@ En las fichas de películas y series, pulsa **Reproducir** para abrir el reprodu
 
 La cabecera usa una imagen panorámica de TMDB independiente del póster. Se descarga al abrir la ficha y se guarda en el equipo. Si no está disponible, Mediateka intenta extraer un fotograma del vídeo. Si tampoco puede obtenerlo, muestra un fondo degradado.
 
+## Calendario
+
+Abre **Calendario** y elige un día para consultar las películas y episodios reproducidos. Las flechas cambian de mes y **Hoy** vuelve al día actual. El número de cada día cuenta archivos distintos. Cada casilla muestra hasta dos carátulas y un indicador de títulos adicionales. Los episodios de la misma serie comparten carátula. Pulsa un título para abrir su ficha si sigue en la biblioteca.
+
+Cada vídeo figura una vez por día local, como **Parcial** o **Finalizado** si llegó al final ese día. El historial empieza con las nuevas reproducciones en este perfil. Abrir una ficha, cambiar una marca o borrar el progreso no modifica el calendario. Las marcas antiguas carecen de fecha.
+
 ## Estados de la biblioteca
 
 Pasa el ratón sobre una carátula o enfócala con el teclado para mostrar los tres controles. En pantallas táctiles están siempre visibles.

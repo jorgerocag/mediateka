@@ -249,3 +249,41 @@ dialog{padding:22px}
 .quick-actions button:last-child::after{right:0}
 @media(hover:none),(pointer:coarse){.quick-actions{opacity:1;pointer-events:auto}}
 @media(max-width:360px){#watch .choices button{padding:8px 5px;font-size:13px}}
+.month{display:flex;align-items:center;gap:8px;margin:36px 0 24px}
+.month h2{margin:0 auto 0 0;padding:0;border:0}
+.month h2::first-letter,.calendar h3::first-letter{text-transform:uppercase}
+.month button{padding:9px 14px}
+.calendar{display:grid;grid-template-columns:3fr 2fr;gap:4vw}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;align-self:start;text-align:center}
+.days>span{font-size:14px;font-weight:600;color:var(--muted);padding-bottom:8px}
+.days button{border-color:var(--line);height:clamp(86px,8vw,130px);padding:5px 7px;container-type:inline-size;align-items:start;justify-content:start;position:relative}
+.day-count{position:absolute;top:5px;right:5px;background:var(--blue);color:var(--surface);font-size:13px;border-radius:20px;min-width:21px;padding:2px}
+.days button[aria-current]{box-shadow:inset 0 3px var(--blue)}
+.days button[aria-pressed=true]{color:white;background:var(--art);border-color:var(--art)}
+.days button[aria-pressed=true] .day-count{background:white;color:var(--art)}
+.calendar section{border-top:2px solid;min-width:0;max-height:none;overflow:visible;margin:0}
+.calendar h3{margin:16px 0 24px;font-size:clamp(24px,2.4vw,48px)}
+.viewings>*{display:block;width:100%;text-align:left;padding:14px 0;border:0;border-top:1px solid var(--line);overflow-wrap:anywhere;font-weight:600;font-size:20px}
+.viewings small{display:block;color:var(--muted);font-size:14px;margin-top:6px;font-weight:400}
+@media(max-width:800px){
+.calendar{grid-template-columns:1fr;gap:24px}
+.month{flex-wrap:wrap;margin:24px 0 16px}
+.month h2{font-size:28px}
+.month button{padding:8px}
+.days button{padding:4px}
+.days{gap:3px}
+}
+
+.day-posters{position:absolute;inset:30px 4px 5px;display:flex;justify-content:center;align-items:center;gap:3px}
+.thumbnail{height:100%;aspect-ratio:2/3;min-width:0;max-width:100%;display:grid;place-items:center}
+.thumbnail .poster{width:100%;margin:0;background:light-dark(#e4e9f9,#303746);color:var(--blue)}
+.thumbnail .poster>svg{display:block;width:60%;height:auto}
+.more-titles{position:absolute;bottom:0;right:0;padding:2px 4px;background:#101010e8;color:white;font-size:12px}
+@container (max-width:54px){
+  .day-count{font-size:11px;min-width:15px;right:2px;top:6px;padding:1px}
+  .day-posters{inset:29px 2px 4px}
+  .thumbnail+.thumbnail{margin-left:-30%;transform:translateY(3px);outline:1px solid var(--surface)}
+}
+@media(max-width:480px){
+  .days button{font-size:13px;padding:6px 2px;height:76px}
+}

@@ -1,3 +1,4 @@
+import {recordViewing,localDay,showCalendar} from './calendar.js'
 import {watchList,watchedState,setupWatched} from './watched.js'
 import {lookupTMDB,tmdbRequest,suggestTMDB,selectTMDB} from './tmdb.js'
 import {setupSubtitles} from './subtitles.js'
@@ -325,10 +326,39 @@ async function loadBookCover(container,item){
     poster.append(img)
   }
 }
-function poster(i){
+function bindPoster(button,i){
+  button.mediaItem=i
+  const img=button.querySelector('img')
+  if(img)img.onerror=()=>{
+    if(!img.isConnected)return
+    if(remotePoster(i)){
+      i.posterFailed=true
+      const local=coverURL(i)
+      if(local){img.src=local;return}
+    }
+    img.remove()
+    if(!i.book&&!i.hasCover&&!i.cover)visibleCards.observe(button)
+  }
+  if(i.epub||(!i.book&&!img))visibleCards.observe(button)
+}
+
+function calendarPoster(entry,match){
+  const tile=document.createElement('span')
+  tile.className='thumbnail'
+  if(match){
+    const item=match.group.find(i=>i.hasCover||remotePoster(i))||match.item
+    tile.innerHTML=poster(item,false)
+    bindPoster(tile,item)
+  }else{
+    tile.innerHTML='<div class="poster">'+icon(entry.episode?'tv':'movie')+'</div>'
+  }
+  return tile
+}
+
+function poster(i,showProgress=true){
   const src=coverURL(i)
   const percent=Math.min(100,progress[i.id]?.percent||0)
-  const progressBar=!i.book&&!watched.seen(i.id)&&percent>0
+  const progressBar=showProgress&&!i.book&&!watched.seen(i.id)&&percent>0
     ? '<div class="poster-progress" style="--played:'+percent+'%" role="img" aria-label="'+Math.round(percent)+' % visto"></div>'
     : ''
   return '<div class="poster'+(i.book?' book':'')+'">'+icon(category(i))+(src?'<img loading="lazy" alt="" src="'+src+'">':'')+progressBar+'</div>'
@@ -336,7 +366,13 @@ function poster(i){
 const key=g=>g[0].series?g[0].title+'|'+g[0].year:g[0].id
 const recent=g=>g.filter(i=>!watched.seen(i.id)&&progress[i.id]).sort((a,b)=>progress[b.id].date-progress[a.id].date)[0]
 const label=g=>g[0].coverOnly?'Libro':g[0].series?g.length+' episodio'+(g.length===1?'':'s'):[g[0].tmdb?.year||g[0].year,g[0].format].filter(Boolean).join(' · ')
-function go(n){page=n;search.value='';render()}
+let calendarDate=new Date()
+function go(n){
+  if(n===5)calendarDate=new Date()
+  page=n
+  search.value=''
+  render()
+}
 nav.forEach((el,n)=>el.onclick=()=>go(n))
 search.oninput=render
 const cards=new Map()
@@ -449,19 +485,7 @@ function shelf(title,list,resume=false){
         badge.textContent=(value==='seen'?'✓ ':'')+state+(i.series&&count?' · '+count+'/'+g.length:'')
         button.querySelector('.poster').append(badge)
       }
-      button.mediaItem=i
-      const img=button.querySelector('img')
-      if(img)img.onerror=()=>{
-        if(!img.isConnected)return
-        if(remotePoster(i)){
-          i.posterFailed=true
-          const local=coverURL(i)
-          if(local){img.src=local;return}
-        }
-        img.remove()
-        if(!i.book&&!i.hasCover&&!i.cover)visibleCards.observe(button)
-      }
-      if(i.epub||(!i.book&&!img))visibleCards.observe(button)
+      bindPoster(button,i)
     }
     button.refresh()
     button.groupKey=key(g)
@@ -487,6 +511,12 @@ function render(){
     hero.querySelector('button').onclick=manage
     content.innerHTML='<h2>Biblioteca</h2><div class="summary">'+categories.map((kind,n)=>'<button>'+icon(kind)+'<span>'+nav[n+1].textContent+'<small>00</small></span>'+icon('arrow')+'</button>').join('')+'</div>'
     content.querySelectorAll('button').forEach((el,n)=>el.onclick=()=>go(n+1))
+  }else if(page===5&&!query){
+    showCalendar(content,calendarDate,groups,displayTitle,calendarPoster,(group,item,date)=>{
+      calendarDate=date
+      history.replaceState({page,y:scrollY,calendarDate},'')
+      openTitle(group,item)
+    })
   }else if(query||page){
     const list=groups.filter(g=>query?[g[0].title,g[0].tmdb?.title,g[0].tmdb?.original].some(t=>t?.toLowerCase().includes(query)):page===4?saved.has(key(g)):category(g[0])===categories[page-1])
     shelf(query?'Resultados':nav[page].textContent,list)
@@ -696,11 +726,21 @@ function openTitle(g,i,restore=false,autoplay=false){
     const img=info.querySelector('img')
     if(img)img.onerror=()=>img.remove()
   }else{
-    video.onended=finish
+    let loggedDay
+    function logPlayback(finished){
+      if(!video.played.length)return
+      const now=new Date(),day=localDay(now)
+      if(!finished&&loggedDay===day)return
+      loggedDay=day
+      try{recordViewing(localStorage,i,now,finished)}
+      catch{info.querySelector('.edition').textContent='No se pudo guardar el visionado en el calendario.'}
+    }
+    video.onended=()=>{logPlayback(true);finish()}
     video.onloadedmetadata=()=>{if(!watched.seen(i.id)&&progress[i.id]) video.currentTime=progress[i.id].time}
     video.onerror=()=>info.querySelector('.edition').textContent='No se pudo reproducir este archivo '+i.format+'. Comprueba la ruta y la compatibilidad del navegador con sus códecs.'
     video.ontimeupdate=()=>{
       if(info.classList.contains('preview')||!Number.isFinite(video.duration)||!video.currentTime)return
+      if(!video.paused&&!video.seeking)logPlayback(false)
       if(video.ended||video.duration-video.currentTime<1)delete progress[i.id]
       else progress[i.id]={time:video.currentTime,percent:100*video.currentTime/video.duration,date:Date.now()}
       localStorage.progress=JSON.stringify(progress)
@@ -734,6 +774,7 @@ function restorePage(){
   detail.hidden=true
   $('#library').hidden=false
   document.title='Mediateka'
+  calendarDate=state.calendarDate||new Date()
   page=state.page??0
   search.value=state.query||''
   render()
